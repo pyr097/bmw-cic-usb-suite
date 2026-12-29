@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Raise this in main and GitHub makes the release by itself (.github/workflows/build.yml). -->
+    <Version>1.0.0</Version>
+
+    <!-- .NET Framework 4.8 is part of Windows 10 and 11: one small exe, nothing to install. -->
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>BMW-CIC-USB-Suite</AssemblyName>
+    <RootNamespace>CicUsbSuite</RootNamespace>
+    <Product>BMW CIC USB Suite</Product>
+    <AssemblyTitle>BMW CIC USB Suite by pyr097</AssemblyTitle>
+    <Company>pyr097</Company>
+    <Copyright>pyr097. PolyForm Noncommercial License 1.0.0</Copyright>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The exe has to run on its own, so no .config next to it. -->
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Resource Include="fonts\Montserrat-Medium.ttf" />
+    <Resource Include="app.ico" />
+    <InternalsVisibleTo Include="Tests" />
+  </ItemGroup>
+
+</Project>

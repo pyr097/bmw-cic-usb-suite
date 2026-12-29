@@ -1,0 +1,135 @@
+# BMW CIC USB Suite
+
+**Make the USB stick for the BMW CIC plugins in a few clicks**: [CFW](https://github.com/pyr097/cic-plugin-framework),
+[Live Monitor](https://github.com/pyr097/cic-live-monitor) and [xDrive](https://github.com/pyr097/cic-xdrive). No ZIP files to extract and
+nothing to install on the PC.
+
+### [Download BMW-CIC-USB-Suite.exe](https://github.com/pyr097/bmw-cic-usb-suite/releases/latest/download/BMW-CIC-USB-Suite.exe)
+
+One file for Windows 10 and 11. Download it and open it.
+
+![Make a stick](docs/images/install.png)
+
+## Highlights
+
+- **Always the latest versions**, straight from the releases on GitHub. Without internet it uses the last ones it downloaded.
+- **Choose what you want**: CFW alone, or with Live Monitor, xDrive or both.
+- **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs.
+- **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.
+- **Your other files stay**, and so do the logs and backups of CFW.
+- **Updates itself** with one press.
+- **Android Auto** is planned. A stick will hold CFW **or** Android Auto, never both.
+- English, Spanish, German, French and Italian.
+
+## How to use it
+
+1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
+2. Turn **Live Monitor** and **xDrive** on or off. CFW is always included.
+3. Insert a USB stick and choose it.
+4. Press **Make stick** and wait until it says that the stick is ready.
+5. Follow the steps for the car on the last page.
+
+| Making the stick | Ready for the car |
+| --- | --- |
+| ![Progress while copying](docs/images/working.png) | ![Steps in the car](docs/images/ready.png) |
+| **Uninstall stick** | **About** |
+| ![Make an uninstall stick](docs/images/uninstall.png) | ![Updates, language and credits](docs/images/about.png) |
+
+*The pictures are drawn by the app itself, with a sample stick.*
+
+**Windows says it protected your PC?** The exe is not signed, because a certificate costs money. Press **More info > Run anyway**. The
+exe of every release is built by GitHub from the source in this repository.
+
+## In the car
+
+1. Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).
+2. Insert the stick. A progress screen appears.
+3. Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.
+4. Open **Settings > CFW** to see your apps.
+
+The car needs a **CIC HIGH** with `REMOTE_HMI` coded to active. Without it the CIC shows no plugin menus. The stick cannot change coding.
+
+## Which cars can do what
+
+The apps do not offer the same on every car. They hide what a car does not have, or say so on the screen.
+
+| | Works on |
+| --- | --- |
+| **CFW** | CIC HIGH with `REMOTE_HMI` active |
+| **Live Monitor** | 85 engine control units, not all with the same values: see [its README](https://github.com/pyr097/cic-live-monitor#readme) |
+| **xDrive** | only cars with xDrive, and switching only with some controllers, **not on F10 / F11**: see [its README](https://github.com/pyr097/cic-xdrive#which-cars-can-do-what) |
+
+## The stick
+
+- It has to be **FAT32**, because the CIC reads nothing else. If yours is not, the app can erase and format it, after you turn that on and allow
+  it in Windows. Use a stick of 32 GB or less: most versions of Windows cannot format a larger one as FAT32.
+- Only removable drives are listed, never the disks of the PC.
+- The app replaces only its own things: `copie_scr.sh`, the `CFW` folder and the two apps in `plugins`. An app that you turned off is
+  taken off the stick.
+- Turning an app off does not remove it **from the car**. Do that in **Settings > CFW**.
+- If something goes wrong halfway, the stick does nothing in the car, because the file that starts the installer is written last.
+- **xDrive 0.9.1 or 0.9.2 in the car?** The current version has a lower number, and the installer never goes back by itself. Install it from
+  **Settings > CFW** with the stick inserted.
+
+## Uninstall
+
+The **Uninstall** page makes a stick that removes any version of CFW. **Also delete apps, settings, data and logs** is on at first. When it is
+off, they stay in the car and come back if you install CFW again. The logs are always copied to the stick first.
+
+Keep this stick apart from the install stick.
+
+## Updates
+
+**About > Check for updates** looks at the [releases](https://github.com/pyr097/bmw-cic-usb-suite/releases). If there is a newer version, the app
+downloads it, checks it and asks only for a restart. A new version of CFW or of a plugin needs no new version of this app.
+
+## How well it is tested
+
+GitHub builds and tests every change on Windows: the current releases are written to a virtual FAT32 disk and compared, a virtual disk is
+erased and formatted, and every page is drawn in every language. **Version 1.0.0 has not been tried with a real stick or in a car yet.**
+
+## What it keeps on the PC
+
+The language and the last downloads, in `%LOCALAPPDATA%\BMW CIC USB Suite`. To remove everything, delete that folder and the exe. The app
+only connects to GitHub.
+
+## Building
+
+GitHub does it: see [build.yml](.github/workflows/build.yml). To make a release, raise `<Version>` in
+[the project file](src/BMW-CIC-USB-Suite.csproj) and add a section for it to [CHANGELOG.md](CHANGELOG.md) in `main`. The release with the exe
+appears by itself after a few minutes.
+
+On your own PC, with the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later:
+
+```powershell
+dotnet build src/BMW-CIC-USB-Suite.csproj -c Release -o out
+dotnet run --project tests/Tests.csproj -- pictures
+```
+
+| Source | Responsibility |
+| --- | --- |
+| [src/MainWindow.cs](src/MainWindow.cs) | The pages and what the buttons do |
+| [src/Look.cs](src/Look.cs) | Colours, rows, switches and the gauge |
+| [src/Lang.cs](src/Lang.cs) | All texts in the five languages |
+| [src/GitHub.cs](src/GitHub.cs) | Releases, downloads and checksums |
+| [src/Stick.cs](src/Stick.cs) | What goes on the stick, writing and comparing |
+| [src/Drives.cs](src/Drives.cs) | Finding, reading and formatting sticks |
+| [src/Program.cs](src/Program.cs) | Start and self-update |
+| [tests/Tests.cs](tests/Tests.cs) | Tests |
+
+## License
+
+The app is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use, change and share it for free, but not commercially.
+The plugins it downloads have the same license from [josemalm32](https://github.com/josemalm32), who also gives separate licenses for
+commercial use of them. See [NOTICE.md](NOTICE.md).
+
+This project is not made or approved by BMW. BMW is a trademark of BMW AG. You use the plugins at your own risk.
+
+## Credits
+
+- Original projects: [CFW](https://github.com/josemalm32/cic-plugin-framework),
+  [Live Monitor](https://github.com/josemalm32/cic-live-monitor), [xDrive](https://github.com/josemalm32/cic-xdrive) and
+  [BMW Diagnostics](https://github.com/josemalm32/cic-bmw-diagnostics) by [josemalm32](https://github.com/josemalm32).
+- The versions on the stick and this app: [pyr097](https://github.com/pyr097), with [Claude](https://claude.ai) by Anthropic.
+- [AdamOnDrive](https://github.com/AdamOnDrive) and [Pandza](https://github.com/Pandza) reviewed the original CFW.
+- Font: [Montserrat](https://github.com/JulietaUla/Montserrat). Graphics in the car: [LVGL](https://lvgl.io).
