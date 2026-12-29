@@ -573,7 +573,7 @@ namespace CicUsbSuite
                     Up == Update.Failed ? Note(T(Problem)) : null),
                 Group(T("Language")), language,
                 Group(T("Credits")),
-                Down(6,
+                Down(4,
                     Credit(T("original projects"), new Inline[] { Link("josemalm32", original.TrimEnd('/')) }, Link("CFW", original + "cic-plugin-framework"), new Run(gap), Link("Live Monitor", original + "cic-live-monitor"),
                         new Run(gap), Link("xDrive", original + "cic-xdrive"), new Run(gap), Link("BMW Diagnostics", original + "cic-bmw-diagnostics"), new Run(gap), Link("Android Auto", original + "bmw-cic-androidauto")),
                     Credit(T("these versions and this app"), new Inline[] { Link("pyr097", me.TrimEnd('/')) }, Link("CFW", me + "cic-plugin-framework"), new Run(gap), Link("Live Monitor", me + "cic-live-monitor"),
@@ -590,7 +590,7 @@ namespace CicUsbSuite
             var name = Links(17, who);
             var left = note == "" ? (UIElement)name : Across(10, name, new Border { Child = Say(note, 14, Muted), Padding = new Thickness(0, 2, 0, 0) });
             var row = Row(left, Links(15, what));
-            row.Height = 40;
+            row.Height = 38;
             return row;
         }
 
