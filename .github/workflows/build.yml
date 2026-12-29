@@ -51,7 +51,7 @@ jobs:
       - name: Temporary, show pictures
         shell: pwsh
         run: |
-          foreach ($n in 'en-install-auto','en-uninstall-auto','en-about','ru-uninstall-auto','ru-ready-auto','de-removed-auto','pt-removed-auto-full','en-uninstall','pl-install','fr-ready-auto') {
+          foreach ($n in 'en-install','ru-install','en-about') {
             $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("pictures/$n.png"))
             for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Output ("PIC $n " + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
           }
