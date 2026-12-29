@@ -2,6 +2,11 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.1.0
+
+- **Four new languages: Dutch, Portuguese, Polish and Russian.** Change the language in **About**.
+- Everything else is the same.
+
 ## 1.0.0
 
 First version.

@@ -386,7 +386,8 @@ namespace CicUsbSuite
         private FrameworkElement ChooseLanguage()
         {
             var rows = Names.Select((name, i) => (UIElement)new Tile("language" + i, name, Say(name), i == Index ? Tile.Kind.Selected : Tile.Kind.Plain, () => { Lang.Show(i); Render(); })).ToArray();
-            return Down(0, Head("BMW CIC USB Suite", ""), Group(T("Language"), "", true), Down(10, rows),
+            var left = (rows.Length + 1) / 2;
+            return Down(0, Head("BMW CIC USB Suite", ""), Group(T("Language"), "", true), Pair(Down(10, rows.Take(left).ToArray()), Down(10, rows.Skip(left).ToArray())),
                 new Border { Margin = new Thickness(0, 18, 0, 0), Child = Note(T("You can change it later in About.")) });
         }
 

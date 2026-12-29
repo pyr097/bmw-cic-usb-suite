@@ -130,7 +130,7 @@ namespace CicUsbSuite.Tests
             string zips = Temp(), root = Temp();
             var cfw = Zip(zips, "cfw.zip", "copie_scr.sh", "README.txt", "CFW/cfwtool", "CFW/runtime.so");
             var monitor = Zip(zips, "monitor.zip", "plugins/n57-monitor/plugin.ini", "plugins/n57-monitor/app.so", "receipt.json");
-            var remove = Zip(zips, "remove.zip", "copie_scr.sh", "README.txt", "CFW/cfwtool", "CFW/uninstall");
+            var remove = Zip(zips, "remove.zip", "copie_scr.sh", "README.txt", "CFW/cfwtool", "CFW/uninstall", "CFW/uninstall_apps"); // from CFW 0.12.4 Release 2 on the ZIP asks for it itself
 
             Put(root, "photo.jpg", "mine");
             Put(root, "CFWBACKUP/1/CFW.so", "backup");

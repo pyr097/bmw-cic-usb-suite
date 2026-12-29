@@ -19,7 +19,7 @@ One file for Windows 10 and 11. Download it and open it.
 - **Your other files stay**, and so do the logs and backups of CFW.
 - **Updates itself** with one press.
 - **Android Auto** is planned. A stick will hold CFW **or** Android Auto, never both.
-- English, Spanish, German, French and Italian.
+- English, Spanish, German, French, Italian, Dutch, Portuguese, Polish and Russian.
 
 ## How to use it
 
@@ -34,6 +34,8 @@ One file for Windows 10 and 11. Download it and open it.
 | ![Progress while copying](docs/images/working.png) | ![Steps in the car](docs/images/ready.png) |
 | **Uninstall stick** | **About** |
 | ![Make an uninstall stick](docs/images/uninstall.png) | ![Updates, language and credits](docs/images/about.png) |
+| **Nine languages** | **In Russian** |
+| ![Choice of the language](docs/images/languages.png) | ![Make a stick, in Russian](docs/images/russian.png) |
 
 *The pictures are drawn by the app itself, with a sample stick.*
 
@@ -86,7 +88,7 @@ downloads it, checks it and asks only for a restart. A new version of CFW or of 
 ## How well it is tested
 
 GitHub builds and tests every change on Windows: the current releases are written to a virtual FAT32 disk and compared, a virtual disk is
-erased and formatted, and every page is drawn in every language. **Version 1.0.0 has not been tried with a real stick or in a car yet.**
+erased and formatted, and every page is drawn in every language. **The app has not been tried with a real stick or in a car yet.**
 
 ## What it keeps on the PC
 
@@ -110,7 +112,7 @@ dotnet run --project tests/Tests.csproj -- pictures
 | --- | --- |
 | [src/MainWindow.cs](src/MainWindow.cs) | The pages and what the buttons do |
 | [src/Look.cs](src/Look.cs) | Colours, rows, switches and the gauge |
-| [src/Lang.cs](src/Lang.cs) | All texts in the five languages |
+| [src/Lang.cs](src/Lang.cs) | All texts in the nine languages |
 | [src/GitHub.cs](src/GitHub.cs) | Releases, downloads and checksums |
 | [src/Stick.cs](src/Stick.cs) | What goes on the stick, writing and comparing |
 | [src/Drives.cs](src/Drives.cs) | Finding, reading and formatting sticks |
