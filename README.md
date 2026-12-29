@@ -55,9 +55,9 @@ The apps do not offer the same on every car. They hide what a car does not have,
 
 | | Works on |
 | --- | --- |
-| **CFW** | CIC HIGH with `REMOTE_HMI` active |
-| **Live Monitor** | 85 engine control units, not all with the same values: see [its README](https://github.com/pyr097/cic-live-monitor#readme) |
-| **xDrive** | only cars with xDrive, and switching only with some controllers, **not on F10 / F11**: see [its README](https://github.com/pyr097/cic-xdrive#which-cars-can-do-what) |
+| [**CFW**](https://github.com/pyr097/cic-plugin-framework) | CIC HIGH with `REMOTE_HMI` active: see [the requirements](https://github.com/pyr097/cic-plugin-framework/blob/main/docs/user/install.md#requirements) |
+| [**Live Monitor**](https://github.com/pyr097/cic-live-monitor) | 85 engine control units, not all with the same values: see [what works on which engine](https://github.com/pyr097/cic-live-monitor#what-works-on-which-engine) |
+| [**xDrive**](https://github.com/pyr097/cic-xdrive) | only cars with xDrive, and switching only with some controllers, **not on F10 / F11**: see [which cars can do what](https://github.com/pyr097/cic-xdrive#which-cars-can-do-what) |
 
 ## The stick
 
