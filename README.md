@@ -1,8 +1,8 @@
 # BMW CIC USB Suite
 
 **Make the USB stick for the BMW CIC plugins in a few clicks**: [CFW](https://github.com/pyr097/cic-plugin-framework),
-[Live Monitor](https://github.com/pyr097/cic-live-monitor) and [xDrive](https://github.com/pyr097/cic-xdrive). No ZIP files to extract and
-nothing to install on the PC.
+[Live Monitor](https://github.com/pyr097/cic-live-monitor) and [xDrive](https://github.com/pyr097/cic-xdrive), or
+[Android Auto](https://github.com/pyr097/bmw-cic-androidauto). No ZIP files to extract and nothing to install on the PC.
 
 ### [Download BMW-CIC-USB-Suite.exe](https://github.com/pyr097/bmw-cic-usb-suite/releases/latest/download/BMW-CIC-USB-Suite.exe)
 
@@ -13,18 +13,19 @@ One file for Windows 10 and 11. Download it and open it.
 ## Highlights
 
 - **Always the latest versions**, straight from the releases on GitHub. Without internet it uses the last ones it downloaded.
-- **Choose what you want**: CFW alone, or with Live Monitor, xDrive or both.
-- **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs.
+- **Choose what you want**: CFW alone, or with Live Monitor, xDrive or both, or Android Auto.
+- **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs, and **two for Android Auto**: one saves
+  the logs, the other deletes them.
 - **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.
 - **Your other files stay**, and so do the logs and backups of CFW.
 - **Updates itself** with one press.
-- **Android Auto** is planned. A stick will hold CFW **or** Android Auto, never both.
+- A stick holds CFW **or** Android Auto, never both, because the car runs one installer per stick.
 - English, Spanish, German, French, Italian, Dutch, Portuguese, Polish and Russian.
 
 ## How to use it
 
 1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
-2. Turn **Live Monitor** and **xDrive** on or off. CFW is always included.
+2. Choose **CFW and plugins** or **Android Auto**. With CFW, turn **Live Monitor** and **xDrive** on or off.
 3. Insert a USB stick and choose it.
 4. Press **Make stick** and wait until it says that the stick is ready.
 5. Follow the steps for the car on the last page.
@@ -34,6 +35,8 @@ One file for Windows 10 and 11. Download it and open it.
 | ![Progress while copying](docs/images/working.png) | ![Steps in the car](docs/images/ready.png) |
 | **Uninstall stick** | **About** |
 | ![Make an uninstall stick](docs/images/uninstall.png) | ![Updates, language and credits](docs/images/about.png) |
+| **Android Auto** | **Its two uninstallers** |
+| ![Make an Android Auto stick](docs/images/android-auto.png) | ![Choose an Android Auto uninstaller](docs/images/android-auto-uninstall.png) |
 | **Nine languages** | **In Russian** |
 | ![Choice of the language](docs/images/languages.png) | ![Make a stick, in Russian](docs/images/russian.png) |
 
@@ -47,7 +50,8 @@ exe of every release is built by GitHub from the source in this repository.
 1. Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).
 2. Insert the stick. A progress screen appears.
 3. Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.
-4. Open **Settings > CFW** to see your apps.
+4. **CFW:** open **Settings > CFW** to see your apps.
+   **Android Auto:** take the stick out, connect the phone with a cable, open **Multimedia > Android Auto** and choose **Connect**.
 
 The car needs a **CIC HIGH** with `REMOTE_HMI` coded to active. Without it the CIC shows no plugin menus. The stick cannot change coding.
 
@@ -60,14 +64,17 @@ The apps do not offer the same on every car. They hide what a car does not have,
 | [**CFW**](https://github.com/pyr097/cic-plugin-framework) | CIC HIGH with `REMOTE_HMI` active: see [the requirements](https://github.com/pyr097/cic-plugin-framework/blob/main/docs/user/install.md#requirements) |
 | [**Live Monitor**](https://github.com/pyr097/cic-live-monitor) | 85 engine control units, not all with the same values: see [what works on which engine](https://github.com/pyr097/cic-live-monitor#what-works-on-which-engine) |
 | [**xDrive**](https://github.com/pyr097/cic-xdrive) | only cars with xDrive, and switching only with some controllers, **not on F10 / F11**: see [which cars can do what](https://github.com/pyr097/cic-xdrive#which-cars-can-do-what) |
+| [**Android Auto**](https://github.com/pyr097/bmw-cic-androidauto) | CIC HIGH with `REMOTE_HMI` active and a supported CIC software: see [compatibility](https://github.com/pyr097/bmw-cic-androidauto#compatibility). NBT, NBT EVO, CIC MID and CCC are not supported. **Wireless is experimental** and needs a [TP-Link Archer T2UB Nano](https://github.com/pyr097/bmw-cic-androidauto/blob/main/docs/guide/wireless.md) |
 
 ## The stick
 
 - It has to be **FAT32**, because the CIC reads nothing else. If yours is not, the app can erase and format it, after you turn that on and allow
   it in Windows. Use a stick of 32 GB or less: most versions of Windows cannot format a larger one as FAT32.
 - Only removable drives are listed, never the disks of the PC.
-- The app replaces only its own things: `copie_scr.sh`, the `CFW` folder and the two apps in `plugins`. An app that you turned off is
-  taken off the stick.
+- The app replaces only its own things: `copie_scr.sh`, the `CFW` folder, the two apps in `plugins`, and the files of Android Auto. An app
+  that you turned off is taken off the stick, and so is CFW when you choose Android Auto, or the other way round.
+- The [settings files](https://github.com/pyr097/bmw-cic-androidauto/blob/main/docs/guide/settings.md) of Android Auto in the root of the stick
+  stay. Your own `AAHU.CRT` or `AAHU.KEY` is replaced by the one of the release and kept as `.old`.
 - Turning an app off does not remove it **from the car**. Do that in **Settings > CFW**.
 - If something goes wrong halfway, the stick does nothing in the car, because the file that starts the installer is written last.
 - **xDrive 0.9.1 or 0.9.2 in the car?** The current version has a lower number, and the installer never goes back by itself. Install it from
@@ -75,15 +82,24 @@ The apps do not offer the same on every car. They hide what a car does not have,
 
 ## Uninstall
 
-The **Uninstall** page makes a stick that removes any version of CFW. **Also delete apps, settings, data and logs** is on at first. When it is
+Choose first what to remove.
+
+**CFW and plugins:** the stick removes any version of CFW. **Also delete apps, settings, data and logs** is on at first. When it is
 off, they stay in the car and come back if you install CFW again. The logs are always copied to the stick first.
 
-Keep this stick apart from the install stick.
+**Android Auto** has two uninstallers. Both remove the plugin, its settings and its certificate, and show no progress screen:
+
+| | Logs |
+| --- | --- |
+| **Uninstaller** | copied to the stick, in `AALOGS` |
+| **Full uninstaller** | **deleted** |
+
+Keep an uninstall stick apart from the install stick.
 
 ## Updates
 
 **About > Check for updates** looks at the [releases](https://github.com/pyr097/bmw-cic-usb-suite/releases). If there is a newer version, the app
-downloads it, checks it and asks only for a restart. A new version of CFW or of a plugin needs no new version of this app.
+downloads it, checks it and asks only for a restart. A new version of CFW, of a plugin or of Android Auto needs no new version of this app.
 
 ## How well it is tested
 
@@ -122,16 +138,20 @@ dotnet run --project tests/Tests.csproj -- pictures
 ## License
 
 The app is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): use, change and share it for free, but not commercially.
-The plugins it downloads have the same license from [josemalm32](https://github.com/josemalm32), who also gives separate licenses for
-commercial use of them. See [NOTICE.md](NOTICE.md).
+CFW, its plugins and Android Auto have the same license from [josemalm32](https://github.com/josemalm32), who also gives separate licenses for
+commercial use of them. The wireless part of Android Auto, `aawifi`, is a separate GPL-3.0 program; its source goes on the stick too. See [NOTICE.md](NOTICE.md).
 
 This project is not made or approved by BMW. BMW is a trademark of BMW AG. You use the plugins at your own risk.
 
 ## Credits
 
 - Original projects: [CFW](https://github.com/josemalm32/cic-plugin-framework),
-  [Live Monitor](https://github.com/josemalm32/cic-live-monitor), [xDrive](https://github.com/josemalm32/cic-xdrive) and
-  [BMW Diagnostics](https://github.com/josemalm32/cic-bmw-diagnostics) by [josemalm32](https://github.com/josemalm32).
+  [Live Monitor](https://github.com/josemalm32/cic-live-monitor), [xDrive](https://github.com/josemalm32/cic-xdrive),
+  [BMW Diagnostics](https://github.com/josemalm32/cic-bmw-diagnostics) and
+  [Android Auto](https://github.com/josemalm32/bmw-cic-androidauto) by [josemalm32](https://github.com/josemalm32).
 - The versions on the stick and this app: [pyr097](https://github.com/pyr097), with [Claude](https://claude.ai) by Anthropic.
+- The Android Auto version includes work of [dertechnikfrea](https://github.com/dertechnikfrea), [fcischele](https://github.com/fcischele),
+  [mjoliver](https://github.com/mjoliver), [wdijahah](https://github.com/wdijahah) and many more: see
+  [its credits](https://github.com/pyr097/bmw-cic-androidauto/blob/main/CREDITS.md).
 - [AdamOnDrive](https://github.com/AdamOnDrive) and [Pandza](https://github.com/Pandza) reviewed the original CFW.
 - Font: [Montserrat](https://github.com/JulietaUla/Montserrat). Graphics in the car: [LVGL](https://lvgl.io).

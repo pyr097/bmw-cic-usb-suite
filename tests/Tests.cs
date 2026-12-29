@@ -72,6 +72,9 @@ namespace CicUsbSuite.Tests
             Check(Product.Uninstaller.File.IsMatch("CFW-uninstaller.zip"), "old uninstaller name");
             Check(Product.Monitor.File.IsMatch("Monitor-0.9.5.1-plugin.zip"), "monitor");
             Check(Product.XDrive.File.IsMatch("xDrive-0.8.3.1.zip") && !Product.XDrive.File.IsMatch("xDrive-0.8.3.1-source.zip"), "xdrive");
+            foreach (var pair in new Dictionary<string, Product> { ["AAPlugin-1.1.4-rc8-wifi4.zip"] = Product.AndroidAuto,
+                ["AAPlugin-Uninstaller-1.1.4-rc8-wifi4.zip"] = Product.AutoUninstaller, ["AAPlugin-Full-Uninstaller-1.1.4-rc8-wifi4.zip"] = Product.AutoFullUninstaller })
+                foreach (var p in new[] { Product.AndroidAuto, Product.AutoUninstaller, Product.AutoFullUninstaller }) Check(p.File.IsMatch(pair.Key) == (p == pair.Value), pair.Key);
             Check(Updater.File_.IsMatch("BMW-CIC-USB-Suite.exe"), "exe");
             Check(Updater.IsNewer(new Version(1, 0, 1), new Version(1, 0, 0)) && Updater.IsNewer(new Version(1, 1), new Version(1, 0, 9)), "newer");
             Check(!Updater.IsNewer(new Version(1, 0), new Version(1, 0, 0)) && !Updater.IsNewer(new Version(0, 9, 9), new Version(1, 0, 0)), "not newer");
@@ -163,6 +166,21 @@ namespace CicUsbSuite.Tests
 
             foreach (var mine in new[] { "photo.jpg", "CFWBACKUP/1/CFW.so", "CFWLOGS/framework.log", "plugins/my-app/plugin.ini" }) Check(Has(root, mine), "lost " + mine);
 
+            // Android Auto and CFW take turns on the same stick. Settings and a certificate of the user stay.
+            var auto = Zip(zips, "auto.zip", "copie_scr.sh", "AAP/AAPlugin.so", "AAP/libcicaa.so", "AAP/cicaalive", "AAP/fw/x.bin", "AAHU.CRT", "AAHU.KEY", "AAPLUGIN-LICENSE.md", "AAWIFI-SOURCE.zip", "other.txt");
+            var gone = Zip(zips, "gone.zip", "copie_scr.sh", "AAPUNINST/dspload", "AAPUNINST/README.txt");
+            Put(root, "connector.txt", "124");
+            Put(root, "AAHU.KEY", "my own key");
+            Put(root, "CFW/connector.txt", "150");
+            var autoPlan = Stick.Plan(new[] { With(Product.AndroidAuto, auto) });
+            for (var i = 0; i < 2; i++) Stick.Write(root, autoPlan, false, true, (a, b, c, d) => { }, CancellationToken.None);
+            Check(Has(root, "AAP/fw/x.bin") && Has(root, "AAWIFI-SOURCE.zip") && !Has(root, "other.txt") && !Directory.Exists(Path.Combine(root, "CFW")), "Android Auto stick");
+            Check(File.ReadAllText(Path.Combine(root, "AAHU.KEY")) == "new AAHU.KEY" && File.ReadAllText(Path.Combine(root, "AAHU.KEY.old")) == "my own key" && !Has(root, "AAHU.KEY.old2") && !Has(root, "AAHU.CRT.old"), "certificate");
+            Stick.Write(root, Stick.Plan(new[] { With(Product.AutoFullUninstaller, gone) }), true, true, (a, b, c, d) => { }, CancellationToken.None);
+            Check(Has(root, "AAPUNINST/dspload") && !Directory.Exists(Path.Combine(root, "AAP")) && !Directory.Exists(Path.Combine(root, "CFW")) && !Has(root, "AAPLUGIN-LICENSE.md"), "Android Auto uninstall stick");
+            Stick.Write(root, install, false, false, (a, b, c, d) => { }, CancellationToken.None);
+            Check(!Directory.Exists(Path.Combine(root, "AAPUNINST")) && Has(root, "CFW/runtime.so") && File.ReadAllText(Path.Combine(root, "connector.txt")) == "124", "back to CFW");
+
             // Interrupted: the CIC has nothing to run.
             try { Stick.Write(root, install, false, false, (i, done, all, compare) => { if (compare) throw new IOException("pulled out"); }, CancellationToken.None); }
             catch (IOException) { }
@@ -207,6 +225,18 @@ namespace CicUsbSuite.Tests
             Check(drive.Serial != 0 && drive.StillThere() && drive.Fat32, "drive");
             Stick.Write(root, Stick.Plan(new[] { get(Product.Uninstaller) }), true, true, (a, b, c, d) => { }, CancellationToken.None);
             Check(Has(root, "CFW/uninstall_apps") && Has(root, "copie_scr.sh") && !Directory.Exists(Path.Combine(root, "plugins/n57-monitor")), "uninstall stick");
+            var auto = Stick.Plan(new[] { get(Product.AndroidAuto) });
+            Stick.Write(root, auto, false, false, (a, b, c, d) => { }, CancellationToken.None);
+            Check(auto.All(i => new FileInfo(Path.Combine(root, i.Path)).Length == i.Size) && Has(root, "AAHU.CRT") && !Directory.Exists(Path.Combine(root, "CFW")), "Android Auto stick");
+            Console.WriteLine("        " + auto.Count + " files, " + auto.Sum(i => i.Size) / 1024 + " KB");
+            var scripts = new List<string>();
+            foreach (var p in new[] { Product.AutoUninstaller, Product.AutoFullUninstaller })
+            {
+                Stick.Write(root, Stick.Plan(new[] { get(p) }), true, true, (a, b, c, d) => { }, CancellationToken.None);
+                Check(Has(root, "AAPUNINST/dspload") && !Directory.Exists(Path.Combine(root, "AAP")), "Android Auto uninstall stick");
+                scripts.Add(GitHub.Sha256(Path.Combine(root, "copie_scr.sh")));
+            }
+            Check(scripts[0] != scripts[1], "the two uninstallers are the same");
             File.WriteAllText(Path.Combine(folder, "x.bin"), "damaged");
             Throws("There is no release on GitHub yet.", () => { try { hub.Latest("no-such-repo", true, CancellationToken.None).Wait(); } catch (AggregateException e) { throw e.InnerException; } });
             Directory.Delete(folder, true);
@@ -242,6 +272,7 @@ namespace CicUsbSuite.Tests
                     w.Releases[Product.Cfw.Repo] = release("v.0.12.4r1", "v.0.12.4 Release 1");
                     w.Releases[Product.Monitor.Repo] = release("v.0.9.5r1", "v.0.9.5 Release 1");
                     w.Releases[Product.XDrive.Repo] = release("v.0.8.3r1", "v.0.8.3 Release 1");
+                    w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8", "v.1.1.4rc8 Initial Release");
                     set(w);
                     w.Render();
                     ((Viewbox)w.Content).Child = null;
@@ -262,6 +293,11 @@ namespace CicUsbSuite.Tests
                 shot("install-none", w => { w.Now = Page.Install; w.Drive = null; w.Drives.Clear(); w.Releases.Clear(); w.Unreachable = true; w.XDrive = false; });
                 shot("erase", w => { w.Now = Page.Install; w.Drive = other; w.EraseOk = true; });
                 shot("uninstall", w => w.Now = Page.Uninstall);
+                shot("install-auto", w => { w.Now = Page.Install; w.Auto = true; w.Drive = other; });
+                shot("uninstall-auto", w => { w.Now = Page.Uninstall; w.AutoRemove = true; w.Drive = other; });
+                shot("ready-auto", w => { w.Now = Page.Ready; w.Auto = true; });
+                shot("removed-auto", w => { w.Now = Page.Ready; w.Uninstalling = w.AutoRemove = true; });
+                shot("removed-auto-full", w => { w.Now = Page.Ready; w.Uninstalling = w.AutoRemove = true; w.AutoLogs = false; });
                 shot("uninstall-erase", w => { w.Now = Page.Uninstall; w.Drive = other; });
                 shot("working", w => { w.Now = Page.Working; w.Step = 2; w.Percent = 62; w.Doing = Lang.T("Copying {0}", "Live Monitor"); });
                 shot("working-remove", w => { w.Now = Page.Working; w.Uninstalling = true; w.Step = 3; w.Percent = 88; w.Doing = Lang.T("Comparing with the originals"); });

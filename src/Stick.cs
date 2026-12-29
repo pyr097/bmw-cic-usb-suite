@@ -15,7 +15,7 @@ namespace CicUsbSuite
     {
         public string Name, Repo;
         public Regex File;
-        /// <summary>The only paths that are copied: whole files, or folders ending in a slash.</summary>
+        /// <summary>The only paths that are copied: whole files, folders ending in a slash, or the start of a name and a star.</summary>
         public string[] Paths;
         /// <summary>Without these the ZIP is not the right one.</summary>
         public string[] Needs;
@@ -43,6 +43,28 @@ namespace CicUsbSuite
             Name = "CFW", Repo = "cic-plugin-framework", File = Zip(@"^CFW-Uninstaller.*\.zip$"),
             Paths = new[] { "copie_scr.sh", "README.txt", "CFW/" },
             Needs = new[] { "copie_scr.sh", "CFW/cfwtool", "CFW/uninstall" }
+        };
+
+        /// <summary>Texts in the root of the Android Auto ZIP: licenses, and the source of its GPL part.</summary>
+        internal static readonly string[] AutoTexts = { "AAPLUGIN-*", "AAWIFI-*", "MBEDTLS-*", "LICENCE.*" };
+
+        public static readonly Product AndroidAuto = new Product
+        {
+            Name = "Android Auto", Repo = "bmw-cic-androidauto", File = Zip(@"^AAPlugin-\d.*\.zip$"),
+            Paths = new[] { "copie_scr.sh", "AAP/", "AAHU.CRT", "AAHU.KEY" }.Concat(AutoTexts).ToArray(),
+            Needs = new[] { "copie_scr.sh", "AAP/AAPlugin.so", "AAP/libcicaa.so", "AAP/cicaalive" }
+        };
+        /// <summary>Copies the logs to the stick before it removes Android Auto.</summary>
+        public static readonly Product AutoUninstaller = new Product
+        {
+            Name = "Android Auto", Repo = "bmw-cic-androidauto", File = Zip(@"^AAPlugin-Uninstaller-.*\.zip$"),
+            Paths = new[] { "copie_scr.sh", "AAPUNINST/" }, Needs = new[] { "copie_scr.sh", "AAPUNINST/README.txt" }
+        };
+        /// <summary>Deletes the logs too.</summary>
+        public static readonly Product AutoFullUninstaller = new Product
+        {
+            Name = "Android Auto", Repo = "bmw-cic-androidauto", File = Zip(@"^AAPlugin-Full-Uninstaller-.*\.zip$"),
+            Paths = new[] { "copie_scr.sh", "AAPUNINST/" }, Needs = new[] { "copie_scr.sh", "AAPUNINST/README.txt" }
         };
     }
 
@@ -97,6 +119,7 @@ namespace CicUsbSuite
 
         private static bool Belongs(string path, string rule) => rule.EndsWith("/")
             ? path.StartsWith(rule, StringComparison.OrdinalIgnoreCase)
+            : rule.EndsWith("*") ? path.IndexOf('/') < 0 && path.StartsWith(rule.TrimEnd('*'), StringComparison.OrdinalIgnoreCase)
             : path.Equals(rule, StringComparison.OrdinalIgnoreCase);
 
         /// <param name="root">Root of the stick.</param>
@@ -120,6 +143,8 @@ namespace CicUsbSuite
             var start = files.Single(i => Same(i.Path, Start));
             files.Remove(start);
 
+            KeepCertificate(root, files);
+
             long done = 0;
             foreach (var group in files.GroupBy(i => i.Zip))
                 using (var zip = ZipFile(group.Key))
@@ -130,8 +155,8 @@ namespace CicUsbSuite
                         done += item.Size;
                     }
             // Files the user can add by hand to an install stick; the plugin id has to survive an update of the stick.
-            if (!uninstall && connector != null) Put(Full(root, Connector), connector);
-            if (uninstall && deleteApps) Put(Full(root, DeleteApps), new byte[0]);
+            if (!uninstall && connector != null && items.Any(i => Belongs(i.Path, "CFW/"))) Put(Full(root, Connector), connector);
+            if (uninstall && deleteApps && items.Any(i => Belongs(i.Path, "CFW/"))) Put(Full(root, DeleteApps), new byte[0]);
 
             done = 0;
             foreach (var item in files)
@@ -143,6 +168,26 @@ namespace CicUsbSuite
             using (var zip = ZipFile(start.Zip)) Copy(zip, start, Full(root, start.Path));
             Compare(root, start);
             progress(start, total, total, true);
+        }
+
+        /// <summary>A certificate of the user makes room for the one of the release, but is not lost.</summary>
+        private static void KeepCertificate(string root, List<Item> files)
+        {
+            foreach (var item in files.Where(i => Same(i.Path, "AAHU.CRT") || Same(i.Path, "AAHU.KEY")))
+            {
+                var file = Full(root, item.Path);
+                if (!File.Exists(file)) continue;
+                using (var zip = ZipFile(item.Zip))
+                using (var from = zip.GetEntry(item.Entry).Open())
+                using (var bytes = new MemoryStream())
+                {
+                    from.CopyTo(bytes);
+                    if (bytes.ToArray().SequenceEqual(File.ReadAllBytes(file))) continue;
+                }
+                var old = file + ".old";
+                for (var n = 2; File.Exists(old); n++) old = file + ".old" + n;
+                File.Move(file, old);
+            }
         }
 
         private static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
@@ -162,17 +207,19 @@ namespace CicUsbSuite
             using (var reader = new StreamReader(Full(root, Readme), Encoding.ASCII)) return (reader.ReadLine() ?? "").StartsWith("CFW ", StringComparison.Ordinal);
         }
 
-        /// <summary>What an earlier stick maker or ZIP left: the installer, CFW and the two apps. Logs and backups are not in here.</summary>
+        /// <summary>What an earlier stick maker or ZIP left: the installer, CFW and its two apps, Android Auto. Logs, backups and settings are not in here.</summary>
         private static IEnumerable<string> Ours(string root)
         {
             foreach (var name in new[] { Start, Readme })
                 if (File.Exists(Full(root, name)) && (name != Readme || OurReadme(root))) yield return Full(root, name);
+            foreach (var file in Directory.EnumerateFiles(root))
+                if (Product.AutoTexts.Any(rule => Belongs(Path.GetFileName(file), rule))) yield return file;
             foreach (var name in Folders)
                 if (Directory.Exists(Full(root, name)))
                     foreach (var file in Directory.EnumerateFiles(Full(root, name), "*", SearchOption.AllDirectories)) yield return file;
         }
 
-        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive" };
+        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive", "AAP", "AAPUNINST" };
 
         private static void Clear(string root)
         {

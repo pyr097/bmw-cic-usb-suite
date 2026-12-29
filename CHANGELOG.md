@@ -2,6 +2,13 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.2.0
+
+- **Android Auto**: choose it under **Project** to make its install stick, always with the latest release.
+- **Two uninstall sticks for Android Auto**: the **Uninstaller** copies the logs to the stick, the **Full uninstaller** deletes them.
+- A stick holds CFW **or** Android Auto. Choosing one takes the files of the other off the stick; your own files, settings and logs stay.
+- The steps for the car, the notes and the credits match what you chose, in all nine languages.
+
 ## 1.1.0
 
 - **Four new languages: Dutch, Portuguese, Polish and Russian.** Change the language in **About**.

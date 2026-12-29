@@ -8,5 +8,6 @@
 - Never touch other files on the stick, and never list or format a drive that is not removable.
 - Every text goes through `Lang.T` and is translated to es, de, fr, it, nl, pt, pl and ru. The tests check that, and that nothing is cut off.
 - The design follows the forks of CFW, Live Monitor and xDrive: colours and parts are in `src/Look.cs`.
-- Android Auto stays "not available yet" until the fork has a release. A stick holds CFW **or** Android Auto, never both.
+- A stick holds CFW **or** Android Auto, never both: each ZIP has its own `copie_scr.sh`. The files of the other one are taken off.
+- Android Auto has two uninstallers. The normal one copies the logs to the stick, the full one deletes them. Never swap them.
 - The tests use virtual disks on GitHub. That is not a test on a real stick or in a car. Say which one it was.

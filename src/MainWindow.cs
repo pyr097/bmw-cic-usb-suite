@@ -37,7 +37,7 @@ namespace CicUsbSuite
 
         // What the pages show. The tests set these to draw every page.
         internal Page Now;
-        internal bool Monitor = true, XDrive = true, DeleteApps = true, EraseOk, Uninstalling, Loading, Unreachable;
+        internal bool Monitor = true, XDrive = true, DeleteApps = true, Auto, AutoRemove, AutoLogs = true, EraseOk, Uninstalling, Loading, Unreachable;
         internal readonly Dictionary<string, Release> Releases = new Dictionary<string, Release>();
         internal List<UsbDrive> Drives = new List<UsbDrive>();
         internal UsbDrive Drive;
@@ -106,7 +106,7 @@ namespace CicUsbSuite
             Loading = true;
             Unreachable = false;
             Render();
-            foreach (var repo in new[] { Product.Cfw.Repo, Product.Monitor.Repo, Product.XDrive.Repo })
+            foreach (var repo in new[] { Product.Cfw.Repo, Product.Monitor.Repo, Product.XDrive.Repo, Product.AndroidAuto.Repo })
             {
                 try { Releases[repo] = await hub.Latest(repo, true, stop.Token); }
                 catch (SuiteException) { Unreachable = true; }
@@ -119,9 +119,12 @@ namespace CicUsbSuite
         private async void Make(bool uninstall)
         {
             var drive = Drive;
-            var products = uninstall ? new List<Product> { Product.Uninstaller } : new List<Product> { Product.Cfw };
-            if (!uninstall && Monitor) products.Add(Product.Monitor);
-            if (!uninstall && XDrive) products.Add(Product.XDrive);
+            var auto = uninstall ? AutoRemove : Auto;
+            var products = new List<Product>();
+            if (auto) products.Add(!uninstall ? Product.AndroidAuto : AutoLogs ? Product.AutoUninstaller : Product.AutoFullUninstaller);
+            else products.Add(uninstall ? Product.Uninstaller : Product.Cfw);
+            if (!uninstall && !auto && Monitor) products.Add(Product.Monitor);
+            if (!uninstall && !auto && XDrive) products.Add(Product.XDrive);
 
             Uninstalling = uninstall;
             Now = Page.Working;
@@ -130,7 +133,7 @@ namespace CicUsbSuite
             Render();
             try
             {
-                var deleteApps = DeleteApps;
+                var deleteApps = DeleteApps && !auto;
                 var eraseOk = EraseOk;
                 await Task.Run(() => Work(drive, products, uninstall, deleteApps, eraseOk));
                 Now = Page.Ready;
@@ -391,10 +394,10 @@ namespace CicUsbSuite
                 new Border { Margin = new Thickness(0, 18, 0, 0), Child = Note(T("You can change it later in About.")) });
         }
 
-        private UIElement Projects(string key) => Pair(
-            new Tile(key + "Cfw", T("CFW and plugins"), Say(T("CFW and plugins")), Tile.Kind.Selected, () => { }, 50),
-            // Not clickable until there is a release of the Android Auto fork.
-            new Tile(key + "Auto", "Android Auto, " + T("Not available yet"), Sides(Say("Android Auto", 17, Muted), Say(T("Not available yet"), 14, Muted)), Tile.Kind.Plain, null, 50));
+        /// <summary>A stick is for CFW or for Android Auto, never both: the car runs only one installer.</summary>
+        private UIElement Projects(string key, bool auto, Action<bool> pick) => Pair(
+            new Tile(key + "Cfw", T("CFW and plugins"), Say(T("CFW and plugins")), auto ? Tile.Kind.Plain : Tile.Kind.Selected, () => { pick(false); Render(); }, 50),
+            new Tile(key + "Auto", "Android Auto", Say("Android Auto"), auto ? Tile.Kind.Selected : Tile.Kind.Plain, () => { pick(true); Render(); }, 50));
 
         private string VersionOf(Product p) => Releases.TryGetValue(p.Repo, out var r) ? r.Label : Loading ? "..." : "-";
 
@@ -412,8 +415,10 @@ namespace CicUsbSuite
 
         private FrameworkElement Install() => Down(0,
             Head(T("Make a stick"), Status()),
-            Group(T("Project"), "", true), Projects("install"),
+            Group(T("Project"), "", true), Projects("install", Auto, on => Auto = on),
             Group(T("Apps")),
+            Auto ? Down(14, Row(Say("Android Auto"), Say(VersionOf(Product.AndroidAuto), 17, Muted)),
+                Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."))) :
             Down(10, Row(Say("CFW"), Say(VersionOf(Product.Cfw), 17, Muted)),
                 App(Product.Monitor, "", Monitor, () => Monitor = !Monitor),
                 App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive)),
@@ -421,13 +426,21 @@ namespace CicUsbSuite
 
         private FrameworkElement Uninstall() => Down(0,
             Head(T("Make an uninstall stick"), Status()),
-            Group(T("Remove"), "", true), Projects("remove"),
+            Group(T("Remove"), "", true), Projects("remove", AutoRemove, on => AutoRemove = on),
             Group(T("Uninstaller")),
-            Down(10, Row(Say("CFW"), Say(VersionOf(Product.Cfw), 17, Muted)),
+            AutoRemove ? AutoUninstallers() : Down(14, Down(10, Row(Say("CFW"), Say(VersionOf(Product.Cfw), 17, Muted)),
                 new Tile("deleteApps", T("Also delete apps, settings, data and logs") + ", " + (DeleteApps ? "on" : "off"),
                     Sides(Say(T("Also delete apps, settings, data and logs")), Switch(DeleteApps)), Tile.Kind.Plain, () => { DeleteApps = !DeleteApps; Render(); })),
-            new Border { Margin = new Thickness(0, 14, 0, 0), Child = Note(T("When this is off, they stay in the car and come back if you install CFW again.")) },
+                Note(T("When this is off, they stay in the car and come back if you install CFW again."))),
             StickRows());
+
+        private UIElement AutoUninstallers()
+        {
+            Func<string, string, string, bool, Tile> one = (key, name, note, logs) => new Tile(key, name + ", " + note,
+                Sides(Named(name, note), Say(VersionOf(Product.AndroidAuto), 17, Muted)), AutoLogs == logs ? Tile.Kind.Selected : Tile.Kind.Plain, () => { AutoLogs = logs; Render(); });
+            return Down(14, Down(10, one("autoLogs", T("Uninstaller"), T("copies the logs to the stick"), true), one("autoFull", T("Full uninstaller"), T("deletes the logs"), false)),
+                Note(T("Both remove Android Auto, its settings and its certificate from the car.")));
+        }
 
         private UIElement StickRows()
         {
@@ -498,19 +511,31 @@ namespace CicUsbSuite
         private FrameworkElement Ready()
         {
             string start = T("Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).");
+            if (Uninstalling && AutoRemove)
+                return Down(0, Head(T("Uninstall stick ready"), T("You can take it out")), Group(T("It removes"), "", true),
+                    Row(Say(T(AutoLogs ? "Android Auto and its settings" : "Android Auto, its settings and the logs")), Say(T("Checked"), 17, Caption)),
+                    Group(T("In the car")), Steps(start, T(AutoLogs ? "Insert the stick. It first saves the logs to the stick, then removes Android Auto. There is no progress screen."
+                        : "Insert the stick. It removes Android Auto and deletes the logs. There is no progress screen."), T("Leave it in until the screen restarts by itself.")),
+                    Group(T("Good to know")), Note(T("Keep this stick apart from the install stick, so that you do not remove Android Auto by mistake.")));
             if (Uninstalling)
                 return Down(0, Head(T("Uninstall stick ready"), T("You can take it out")), Group(T("It removes"), "", true),
                     Row(Say(T(DeleteApps ? "CFW, the apps, their data and logs" : "CFW only, the apps and data stay")), Say(T("Checked"), 17, Caption)),
                     Group(T("In the car")), Steps(start, T("Insert the stick. It first saves the logs to the stick, then removes CFW."), T("Leave it in until the screen restarts by itself.")),
                     Group(T("Good to know")), Note(T("Keep this stick apart from the install stick, so that you do not remove CFW by mistake.")));
 
+            string insert = T("Insert the stick. A progress screen appears."), leave = T("Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.");
+            if (Auto)
+                return Down(0, Head(T("Stick ready"), T("You can take it out")), Group(T("On the stick"), "", true), Row(Say("Android Auto"), Say(T("Checked"), 17, Caption)),
+                    Group(T("In the car")), Steps(start, insert, leave, T("Take the stick out and connect the phone with a cable. Open Multimedia > Android Auto and choose Connect.")),
+                    Group(T("Good to know")), Down(8, Note(T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding.")),
+                        Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."))));
+
             var names = new List<string> { "CFW" };
             if (Monitor) names.Add("Live Monitor");
             if (XDrive) names.Add("xDrive");
             var what = names.Count == 1 ? names[0] : T("{0} and {1}", string.Join(", ", names.Take(names.Count - 1)), names.Last());
             return Down(0, Head(T("Stick ready"), T("You can take it out")), Group(T("On the stick"), "", true), Row(Say(what), Say(T("Checked"), 17, Caption)),
-                Group(T("In the car")), Steps(start, T("Insert the stick. A progress screen appears."),
-                    T("Leave it in until the screen restarts by itself. If everything was up to date, it does not restart."), T("Open Settings > CFW to see your apps.")),
+                Group(T("In the car")), Steps(start, insert, leave, T("Open Settings > CFW to see your apps.")),
                 Group(T("Good to know")), Down(8, Note(T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding.")),
                     XDrive ? Note(T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CFW.")) : null));
         }
@@ -550,11 +575,13 @@ namespace CicUsbSuite
                 Group(T("Credits")),
                 Down(6,
                     Credit(T("original projects"), new Inline[] { Link("josemalm32", original.TrimEnd('/')) }, Link("CFW", original + "cic-plugin-framework"), new Run(gap), Link("Live Monitor", original + "cic-live-monitor"),
-                        new Run(gap), Link("xDrive", original + "cic-xdrive"), new Run(gap), Link("BMW Diagnostics", original + "cic-bmw-diagnostics")),
+                        new Run(gap), Link("xDrive", original + "cic-xdrive"), new Run(gap), Link("BMW Diagnostics", original + "cic-bmw-diagnostics"), new Run(gap), Link("Android Auto", original + "bmw-cic-androidauto")),
                     Credit(T("these versions and this app"), new Inline[] { Link("pyr097", me.TrimEnd('/')) }, Link("CFW", me + "cic-plugin-framework"), new Run(gap), Link("Live Monitor", me + "cic-live-monitor"),
-                        new Run(gap), Link("xDrive", me + "cic-xdrive"), new Run(gap), Link("USB Suite", me + Updater.Repo)),
+                        new Run(gap), Link("xDrive", me + "cic-xdrive"), new Run(gap), Link("Android Auto", me + "bmw-cic-androidauto"), new Run(gap), Link("USB Suite", me + Updater.Repo)),
                     Credit(T("by Anthropic"), new Inline[] { Link("Claude", "https://claude.ai") }, new Run(T("Code, design and translations"))),
                     Credit("", new Inline[] { Link("AdamOnDrive", "https://github.com/AdamOnDrive"), new Run(", "), Link("Pandza", "https://github.com/Pandza") }, new Run(T("Reviews of the original CFW"))),
+                    Credit("", new Inline[] { Link("dertechnikfrea", "https://github.com/dertechnikfrea"), new Run(", "), Link("fcischele", "https://github.com/fcischele"), new Run(", "), Link("mjoliver", "https://github.com/mjoliver"),
+                        new Run(", "), Link("wdijahah", "https://github.com/wdijahah") }, Link("Android Auto", me + "bmw-cic-androidauto/blob/main/CREDITS.md")),
                     Credit("", new Inline[] { Link("LVGL", "https://lvgl.io"), new Run(", "), Link("Montserrat", "https://github.com/JulietaUla/Montserrat") }, new Run(T("Graphics library and font")))));
         }
 
@@ -563,7 +590,7 @@ namespace CicUsbSuite
             var name = Links(17, who);
             var left = note == "" ? (UIElement)name : Across(10, name, new Border { Child = Say(note, 14, Muted), Padding = new Thickness(0, 2, 0, 0) });
             var row = Row(left, Links(15, what));
-            row.Height = 44;
+            row.Height = 40;
             return row;
         }
 
