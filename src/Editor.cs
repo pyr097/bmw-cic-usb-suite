@@ -199,9 +199,9 @@ namespace CicUsbSuite
 
         [DataContract] private sealed class Message
         {
-            [DataMember(Name = "type")] public string Type;
-            [DataMember(Name = "text")] public string Text;
-            [DataMember(Name = "some")] public bool Some;
+            [DataMember(Name = "type")] public string Type { get; set; }
+            [DataMember(Name = "text")] public string Text { get; set; }
+            [DataMember(Name = "some")] public bool Some { get; set; }
         }
 
         private const string Host = "editor.usb-suite.example"; // a name that never exists on the internet
