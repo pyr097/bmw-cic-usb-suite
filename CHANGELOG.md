@@ -2,6 +2,19 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.4.0
+
+- **New Screens tab**: design your own pages for Live Monitor inside the app, with the web editor. **Save to the stick** adds them to a FAT32
+  stick without erasing it, and **Save as a file** keeps a copy. In the car, open **Live Monitor > Settings > Import screens from USB**.
+- **My screens** in Install puts them on a new stick together with Live Monitor.
+- The editor is in all nine languages, updates itself, and works without internet after the first time. It uses WebView2, which Windows 11 and most
+  PCs with Windows 10 have.
+- **The stick is now always erased and formatted as FAT32**, with one partition. Before, the app kept your files and formatted only
+  if needed. **Everything on the stick is lost**, also logs and backups of CFW: copy them to the PC first. The app says so in red, and starts only after
+  you turn that on.
+- Sticks larger than 32 GB work too: the first 32 GB are used.
+- The smallest size of the window is 900 x 620.
+
 ## 1.3.1
 
 - Fixed: after a click, a square stayed around tabs, rows and buttons. The mark now only appears when you move with the keyboard, and on a tab

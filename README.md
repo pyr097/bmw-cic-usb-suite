@@ -17,7 +17,8 @@ One file for Windows 10 and 11. Download it and open it.
 - **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs, and **two for Android Auto**: one saves
   the logs, the other deletes them.
 - **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.
-- **Your other files stay**, and so do the logs and backups of CFW.
+- **Always a clean FAT32 stick**: the app erases and formats it every time, after you turn that on. **Everything on the stick is lost.**
+- **Design your own screens** for Live Monitor in the **Screens** tab: the web editor, inside the app.
 - **Updates itself** with one press.
 - **A window that you can resize**: drag its edges, maximize it or snap it to a side of the screen.
 - A stick holds CFW **or** Android Auto, never both, because the car runs one installer per stick.
@@ -27,8 +28,9 @@ One file for Windows 10 and 11. Download it and open it.
 
 1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
 2. Choose **CFW and plugins** or **Android Auto**. With CFW, turn **Live Monitor** and **xDrive** on or off.
-3. Insert a USB stick and choose it.
-4. Press **Make stick** at the bottom right, next to what goes on which stick, and wait until it says that the stick is ready.
+3. Insert a USB stick and choose it. **Copy what you want to keep to the PC first**, because the whole stick is erased.
+4. Turn on the red row that says so, and press **Erase and make stick** at the bottom right. Windows asks for permission to format. Wait until
+   the app says that the stick is ready.
 5. Follow the steps for the car on the last page.
 
 | Making the stick | Ready for the car |
@@ -41,7 +43,7 @@ One file for Windows 10 and 11. Download it and open it.
 | **Nine languages** | **In Russian** |
 | ![Choice of the language](docs/images/languages.png) | ![Make a stick, in Russian](docs/images/russian.png) |
 
-The smallest size of the window, 900 x 600. On a smaller screen the page scrolls:
+The smallest size of the window, 900 x 620. On a smaller screen the page scrolls:
 
 ![Make a stick in the smallest window](docs/images/small.png)
 
@@ -49,6 +51,22 @@ The smallest size of the window, 900 x 600. On a smaller screen the page scrolls
 
 **Windows says it protected your PC?** The exe is not signed, because a certificate costs money. Press **More info > Run anyway**. The
 exe of every release is built by GitHub from the source in this repository.
+
+## Design your screens
+
+![The screen editor](docs/images/screens.png)
+
+The **Screens** tab has the [web editor](https://pyr097.github.io/cic-live-monitor/editor.html) of Live Monitor.
+
+1. Choose your engine and a design, and change what you like. The app remembers your work.
+2. Press **Save to the stick**. It only adds one file and erases nothing, but the stick has to be FAT32. **Save as a file** keeps a copy on the PC.
+   Or make a new stick: with Live Monitor on, **Install** has a **My screens** switch that puts them on it.
+3. In the car, open **Live Monitor > Settings > Import screens from USB**.
+
+The editor is downloaded the first time and updates itself. After that it also works without internet. It needs **WebView2** from Microsoft, which
+Windows 11 and most PCs with Windows 10 have. If it is missing, the tab says where to get it; the rest of the app works without it.
+
+Not every engine gives every value: the editor marks what yours does not have. Alerts are for Live Monitor too, and are saved with the screens.
 
 ## In the car
 
@@ -73,13 +91,11 @@ The apps do not offer the same on every car. They hide what a car does not have,
 
 ## The stick
 
-- It has to be **FAT32**, because the CIC reads nothing else. If yours is not, the app can erase and format it, after you turn that on and allow
-  it in Windows. Use a stick of 32 GB or less: most versions of Windows cannot format a larger one as FAT32.
-- Only removable drives are listed, never the disks of the PC.
-- The app replaces only its own things: `copie_scr.sh`, the `CFW` folder, the two apps in `plugins`, and the files of Android Auto. An app
-  that you turned off is taken off the stick, and so is CFW when you choose Android Auto, or the other way round.
-- The [settings files](https://github.com/pyr097/bmw-cic-androidauto/blob/main/docs/guide/settings.md) of Android Auto in the root of the stick
-  stay. Your own `AAHU.CRT` or `AAHU.KEY` is replaced by the one of the release and kept as `.old`.
+- **It is always erased and formatted as FAT32**, because the CIC reads nothing else. Photos, documents, the logs and backups of CFW and Android Auto
+  (`CFWLOGS`, `CFWBACKUP`, `AALOGS`) and [settings files](https://github.com/pyr097/bmw-cic-androidauto/blob/main/docs/guide/settings.md) of
+  Android Auto are lost too, so copy them to the PC first.
+- The stick gets one FAT32 partition with an MBR table. On a stick larger than 32 GB, only the first 32 GB are used.
+- Only removable drives are listed, never the disks of the PC. Before it erases, the app checks that it is still the same stick.
 - Turning an app off does not remove it **from the car**. Do that in **Settings > CFW**.
 - If something goes wrong halfway, the stick does nothing in the car, because the file that starts the installer is written last.
 - **xDrive 0.9.1 or 0.9.2 in the car?** The current version has a lower number, and the installer never goes back by itself. Install it from
@@ -108,15 +124,16 @@ downloads it, checks it and asks only for a restart. A new version of CFW, of a 
 
 ## How well it is tested
 
-GitHub builds and tests every change on Windows: the current releases are written to a virtual FAT32 disk and compared, a virtual disk is
-erased and formatted, every page is drawn in every language and three
-sizes, and the real window is resized and maximized. **The app has not been tried with a real stick or in a car yet.**
+GitHub builds and tests every change on Windows: the current releases are written to a virtual FAT32 disk and compared, virtual disks are
+erased and formatted, also from exFAT, NTFS, GPT and two partitions, every page is drawn in every language and three
+sizes, and the real window is resized and maximized. In the real editor a design is chosen and saved to a virtual disk. **The app has not been tried with a real stick or in a car yet.**
 
 ## What it keeps on the PC
 
-The language and the latest ZIPs, about 6 MB, in `%LOCALAPPDATA%\BMW CIC USB Suite`. The ZIPs are for making a stick without internet. What is
+The language, your screens, the latest ZIPs (about 6 MB) and, once you open **Screens**, the editor (about 1 MB) and the data of WebView2 for it, in
+`%LOCALAPPDATA%\BMW CIC USB Suite`. The ZIPs and the editor are for use without internet. What is
 not needed again, such as a download that was cut off, is deleted when the app closes. To remove everything, delete that folder and the exe. The app
-only connects to GitHub.
+only connects to GitHub. WebView2 is part of Windows, and may contact Microsoft by itself.
 
 ## Building
 
@@ -138,7 +155,9 @@ dotnet run --project tests/Tests.csproj -- pictures
 | [src/Lang.cs](src/Lang.cs) | All texts in the nine languages |
 | [src/GitHub.cs](src/GitHub.cs) | Releases, downloads and checksums |
 | [src/Stick.cs](src/Stick.cs) | What goes on the stick, writing and comparing |
-| [src/Drives.cs](src/Drives.cs) | Finding, reading and formatting sticks |
+| [src/Drives.cs](src/Drives.cs) | Finding and reading sticks |
+| [src/Format.cs](src/Format.cs) | Erasing and formatting |
+| [src/Editor.cs](src/Editor.cs) | The Screens tab: WebView2, the files of the editor and your screens |
 | [src/Program.cs](src/Program.cs) | Start and self-update |
 | [tests/Tests.cs](tests/Tests.cs) | Tests |
 
@@ -161,4 +180,5 @@ This project is not made or approved by BMW. BMW is a trademark of BMW AG. You u
   [mjoliver](https://github.com/mjoliver), [wdijahah](https://github.com/wdijahah) and many more: see
   [its credits](https://github.com/pyr097/bmw-cic-androidauto/blob/main/CREDITS.md).
 - [AdamOnDrive](https://github.com/AdamOnDrive) and [Pandza](https://github.com/Pandza) reviewed the original CFW.
-- Font: [Montserrat](https://github.com/JulietaUla/Montserrat). Graphics in the car: [LVGL](https://lvgl.io).
+- Font: [Montserrat](https://github.com/JulietaUla/Montserrat). Graphics in the car: [LVGL](https://lvgl.io). The editor is shown with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) by
+  Microsoft.

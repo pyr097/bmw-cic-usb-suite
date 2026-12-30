@@ -70,19 +70,31 @@ jobs:
         if: always()
         shell: bash
         run: |
-          cd pictures; for f in en-screens-start en-screens en-screens-edit en-screens-saved; do [ -f $f.png ] || continue; echo "@@$f.png"; base64 -w 4000 $f.png; echo "@@end"; done
-          for f in en-install-mine de-screens-saved en-ready-mine pl-screens-nowebview; do magick $f.png -resize 60% s-$f.png; echo "@@s-$f.png"; base64 -w 4000 s-$f.png; echo "@@end"; done
+          cd pictures; for f in en-screens-saved en-install en-working en-ready en-uninstall en-about en-install-auto en-uninstall-auto en-language ru-install en-install-900; do echo "@@$f.png"; base64 -w 4000 $f.png; echo "@@end"; done
 
       - name: The exe starts on its own
         shell: pwsh
         run: |
           $folder = New-Item -ItemType Directory "$env:RUNNER_TEMP\alone"
           Copy-Item out\BMW-CIC-USB-Suite.exe $folder
+          $data = "$env:LOCALAPPDATA\BMW CIC USB Suite"
+          if (Test-Path $data) { Remove-Item $data -Recurse -Force }
           $p = Start-Process "$folder\BMW-CIC-USB-Suite.exe" -PassThru
           Start-Sleep 12
           $p.Refresh()
           if ($p.HasExited) { throw "It ended with code $($p.ExitCode)" }
           if ($p.MainWindowTitle -notlike 'BMW CIC USB Suite*') { throw "No window: '$($p.MainWindowTitle)'" }
+          # The editor needs WebView2, and its parts are inside the exe.
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $window = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+          function Find($name) { $window.FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $name)) }
+          function Press($name) { (Find $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 2 }
+          Press 'Continue'
+          Press 'Screens'
+          for ($i = 0; $i -lt 60 -and (Find 'Opening the editor...'); $i++) { Start-Sleep 1 }
+          if ((Find 'Opening the editor...') -or (Find 'Try again')) { throw 'The editor did not open' }
+          if (-not (Test-Path "$data\editor\editor.html") -or -not (Test-Path "$data\browser")) { throw 'No editor on the PC' }
+          "The editor opened after $i s"
           Stop-Process $p
           Get-Item "$folder\*" | Select-Object Name, Length
 
