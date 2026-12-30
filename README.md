@@ -114,7 +114,8 @@ sizes, and the real window is resized and maximized. **The app has not been trie
 
 ## What it keeps on the PC
 
-The language and the last downloads, in `%LOCALAPPDATA%\BMW CIC USB Suite`. To remove everything, delete that folder and the exe. The app
+The language and the latest ZIPs, about 6 MB, in `%LOCALAPPDATA%\BMW CIC USB Suite`. The ZIPs are for making a stick without internet. What is
+not needed again, such as a download that was cut off, is deleted when the app closes. To remove everything, delete that folder and the exe. The app
 only connects to GitHub.
 
 ## Building

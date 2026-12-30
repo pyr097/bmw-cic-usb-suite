@@ -2,6 +2,13 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.3.1
+
+- Fixed: after a click, a square stayed around tabs, rows and buttons. The mark now only appears when you move with the keyboard, and on a tab
+  it is a blue line under the name.
+- Tidies up when it closes: downloads that were cut off and the exe of an update are deleted. The latest ZIPs stay, so that you can make a stick
+  without internet, and so does the language.
+
 ## 1.3.0
 
 - **Wider window that you can resize**: drag the edges, maximize it, or snap it to a side of the screen. It opens at 1120 x 680 (before: 880 x 800,
