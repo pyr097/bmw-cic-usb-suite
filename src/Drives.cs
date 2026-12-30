@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -68,30 +67,23 @@ namespace CicUsbSuite
             return now != null && now.Serial == Serial && now.Size == Size && now.Format == Format;
         }
 
-        /// <summary>Erases the stick with the format command of Windows, which asks for administrator rights.</summary>
+        /// <summary>Logs or backups that a car wrote on the stick.</summary>
+        public bool FromCar
+        {
+            get
+            {
+                try { return new[] { "CFWLOGS", "CFWBACKUP", "AALOGS" }.Any(name => Directory.Exists(Path.Combine(Root, name))); }
+                catch (IOException) { return false; }
+            }
+        }
+
+        /// <summary>Erases the whole stick and formats it for the CIC.</summary>
         public void Erase()
         {
-            int code;
-            try
-            {
-                using (var p = Process.Start(new ProcessStartInfo
-                {
-                    // Windows can only ask for the rights for an exe, and format is a .com file.
-                    FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                    Arguments = "/d /c format.com " + Letter + " /FS:FAT32 /V:CIC /Q /X /Y",
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    WindowStyle = ProcessWindowStyle.Hidden
-                }))
-                {
-                    p.WaitForExit();
-                    code = p.ExitCode;
-                }
-            }
-            catch (Win32Exception e) { throw new SuiteException("Windows needs your permission to erase the stick.", e); }
-            var now = Read(new DriveInfo(Root));
-            if (code != 0 || now == null || !now.Fat32)
-                throw new SuiteException("Windows could not format the stick as FAT32. Use a stick of 32 GB or less.");
+            var code = CicUsbSuite.Format.Administrator ? CicUsbSuite.Format.Run(Letter) : CicUsbSuite.Format.AskAndRun(this);
+            if (code == CicUsbSuite.Format.OtherStick || code == CicUsbSuite.Format.NotRemovable) throw new SuiteException("The stick was changed. Choose it again.");
+            if (code != CicUsbSuite.Format.Done || !CicUsbSuite.Format.Good(Letter))
+                throw new SuiteException("Windows could not format the stick. Close the programs that use it, or try another stick.");
         }
     }
 

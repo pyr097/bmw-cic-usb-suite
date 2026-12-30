@@ -197,12 +197,9 @@ namespace CicUsbSuite
             if (!drive.StillThere()) throw new SuiteException("The stick was changed. Choose it again.");
             stop.Token.ThrowIfCancellationRequested();
             writing = true;
-            if (!drive.Fat32)
-            {
-                if (!eraseOk) throw new SuiteException("The stick was changed. Choose it again.");
-                Report(1, 0.5, T("Erasing the stick"));
-                drive.Erase();
-            }
+            if (!eraseOk) throw new SuiteException("The stick was changed. Choose it again.");
+            Report(1, 0.5, T("Erasing the stick"));
+            drive.Erase();
             try
             {
                 Stick.Write(drive.Root, items, uninstall, deleteApps, (item, done, total, comparing) =>
@@ -393,7 +390,6 @@ namespace CicUsbSuite
             if (Loading && Releases.Count == 0) return T("Getting the versions...");
             if (Drive == null) return T("Insert a USB stick");
             colour = Danger;
-            if (!Drive.Fat32) return T("Wrong format");
             if (Unreachable) return T("No internet");
             colour = Good;
             if (!Releases.Values.Any(r => r.Offline)) return T("Ready");
@@ -509,10 +505,9 @@ namespace CicUsbSuite
             var box = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Child = g };
 
             if (Drive == null) return Group(T("USB stick"), box);
-            if (Drive.Fat32) return Group(T("USB stick"), box, Note(T("Your other files stay on it")));
-            var warning = T("The car needs FAT32. Erase everything on {0} and format it.", Drive.Letter);
+            var warning = T("The whole stick {0} will be erased and formatted as FAT32. Everything on it is lost.", Drive.Letter + " " + Drive.Name);
             return Group(T("USB stick"), box, new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Sides(Say(warning, 16, null, true), Apart(Switch(EraseOk))), Tile.Kind.Danger,
-                () => { EraseOk = !EraseOk; Render(); }, 64));
+                () => { EraseOk = !EraseOk; Render(); }, 64), Drive.FromCar ? Note(T("It holds logs or backups from the car. Copy them to the PC first if you want to keep them.")) : null);
         }
 
         /// <summary>The apps that go on the stick, as a sentence.</summary>
@@ -557,10 +552,8 @@ namespace CicUsbSuite
 
         private FrameworkElement MakeButton(bool uninstall)
         {
-            var erase = Drive != null && !Drive.Fat32;
-            var can = Drive != null && (!erase || EraseOk);
-            var text = erase ? "Erase and make stick" : uninstall ? "Make uninstall stick" : "Make stick";
-            var button = Tile.Button("make", T(text), erase ? Tile.Kind.Danger : Tile.Kind.Main, can ? () => Make(uninstall) : (Action)null);
+            // Turning the switch on is the permission to erase.
+            var button = Tile.Button("make", T(uninstall ? "Erase and make uninstall stick" : "Erase and make stick"), Tile.Kind.Danger, Drive != null && EraseOk ? () => Make(uninstall) : (Action)null);
             button.MinWidth = 240;
             button.Margin = new Thickness(24, 0, 0, 0);
             return button;

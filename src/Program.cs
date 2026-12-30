@@ -16,8 +16,9 @@ namespace CicUsbSuite
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BMW CIC USB Suite");
 
         [STAThread]
-        private static void Main(string[] args)
+        private static int Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == Format.Command) return Format.FromArguments(args);
             // After an update the earlier process may need a moment to end.
             var wait = args.Length > 0 && args[0] == Updater.Restarted ? TimeSpan.FromSeconds(10) : TimeSpan.Zero;
             using (var single = new Mutex(false, @"Local\BMW-CIC-USB-Suite"))
@@ -29,13 +30,14 @@ namespace CicUsbSuite
                 if (!mine)
                 {
                     MessageBox.Show(Lang.T("The app is already open."), MainWindow.Name_, MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
+                    return 0;
                 }
                 Updater.CleanUp();
                 new Application().Run(new MainWindow());
                 Updater.Tidy(MainWindow.Downloads, 10);
                 single.ReleaseMutex();
             }
+            return 0;
         }
     }
 

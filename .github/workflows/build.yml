@@ -24,7 +24,7 @@ jobs:
       - name: Build the exe
         run: dotnet build src/BMW-CIC-USB-Suite.csproj -c Release -o out
 
-      - name: Make two virtual sticks
+      - name: Make four virtual sticks
         shell: pwsh
         run: |
           $script = @"
@@ -38,6 +38,19 @@ jobs:
           create partition primary
           format fs=exfat label=OTHER quick
           assign letter=S
+          create vdisk file="$env:RUNNER_TEMP\c.vhd" maximum=60000 type=expandable
+          attach vdisk
+          convert gpt
+          create partition primary
+          format fs=ntfs label=LARGE quick
+          assign letter=T
+          create vdisk file="$env:RUNNER_TEMP\d.vhd" maximum=300
+          attach vdisk
+          create partition primary size=100
+          format fs=fat32 label=ONE quick
+          assign letter=U
+          create partition primary
+          format fs=fat32 label=TWO quick
           "@
           Set-Content "$env:RUNNER_TEMP\disks.txt" $script
           diskpart /s "$env:RUNNER_TEMP\disks.txt"
@@ -46,7 +59,7 @@ jobs:
       - name: Test
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\
+        run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\ T:\ U:\
 
       - name: The exe starts on its own
         shell: pwsh

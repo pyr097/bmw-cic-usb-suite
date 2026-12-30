@@ -35,7 +35,7 @@ namespace CicUsbSuite.Tests
             if (args.Length > 0) Run("pages", () => Pages(args[0]));
             if (args.Length > 0) Run("resizing the window", Resizing);
             if (args.Length > 1) Run("real releases on a FAT32 drive", () => Real(args[1]));
-            if (args.Length > 2) Run("formatting", () => Formatting(args[2]));
+            foreach (var root in args.Skip(2)) Run("formatting " + root, () => Formatting(root));
             Console.WriteLine(failed == 0 ? "ALL PASSED" : failed + " FAILED");
             return failed == 0 ? 0 : 1;
         }
@@ -245,14 +245,23 @@ namespace CicUsbSuite.Tests
             Directory.Delete(folder, true);
         }
 
+        private static string Shown(UsbDrive d) { var t = Format.Read(d.Letter); return t == null ? "no table" : (t.Mbr ? "MBR" : "other table") + $", {t.Count} partition, type {t.Type:X2}, {t.Length / 1048576} MB"; }
+
         private static void Formatting(string root)
         {
             var before = UsbDrive.Read(new DriveInfo(root));
-            Check(before != null && !before.Fat32, "the drive to format should not be FAT32 yet");
+            Check(before != null && !Format.Good(before.Letter), "the drive to format should not be ready yet");
+            Console.WriteLine("        " + before + ", " + Shown(before));
             before.Erase();
             var after = UsbDrive.Read(new DriveInfo(root));
-            Check(after.Fat32 && after.Label == "CIC", after.ToString());
+            Console.WriteLine("        " + after + ", " + Shown(after));
+            Check(after.Fat32 && after.Label == "CIC" && Format.Good(after.Letter), after + "\n" + Format.Log);
             Check(!before.StillThere(), "a changed stick has to be noticed");
+            // Once more, now as a stick that is already right: it is still erased.
+            File.WriteAllText(Path.Combine(root, "mine.txt"), "x");
+            after.Erase();
+            Check(Format.Good(after.Letter) && !File.Exists(Path.Combine(root, "mine.txt")), "second time\n" + Format.Log);
+            Check(Format.FromArguments(new[] { Format.Command, after.Letter, "1", "2" }) == Format.NotRemovable, "a disk that is not removable");
         }
 
         // ---- Pictures of every page in every language, and nothing cut off ------------------------------------------
