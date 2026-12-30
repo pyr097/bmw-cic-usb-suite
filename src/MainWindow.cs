@@ -506,6 +506,7 @@ namespace CicUsbSuite
                 Monitor && Mine.Text != "" ? new Tile("mine", T("My screens") + ", " + (WithMine ? "on" : "off"), Sides(Named(T("My screens"), Mine.Names == "" ? T("for Live Monitor") : Mine.Names), Apart(Switch(WithMine))),
                     Tile.Kind.Line, () => { WithMine = !WithMine; Render(); }) : null)));
 
+        private const string Other = "If {0} is installed too, it stays in the car. Installing it again afterwards is recommended, but not required.";
         private const string CarPlayNeeds = "Needs a CIC HIGH with a supported software version. Wireless needs a TP-Link Archer T2UB Nano or T600UB Nano.";
 
         private bool PutMine => Adding == Project.Cfw && Monitor && WithMine && Mine.Text != "";
@@ -602,7 +603,7 @@ namespace CicUsbSuite
 
         private FrameworkElement Uninstall() => Halves(
             Down(Between, Group(T("Remove"), Projects("remove", Removing, p => Removing = p)), StickGroup()),
-            Removing == Project.CarPlay ? Group(T("Uninstaller"), Card(Row(Named("CarPlay", VersionOf(Product.CarPlay)))), Note(T("It copies the logs to the stick first. Android Auto stays in the car."))) :
+            Removing == Project.CarPlay ? Group(T("Uninstaller"), Card(Row(Named("CarPlay", VersionOf(Product.CarPlay)))), Note(T("It copies the logs to the stick first.")), Note(T(Other, "Android Auto"))) :
             Removing == Project.AndroidAuto ? AutoUninstallers() : Group(T("Uninstaller"), Card(Row(Named("CFW", VersionOf(Product.Cfw))),
                 new Tile("deleteApps", T("Also delete apps, settings, data and logs") + ", " + (DeleteApps ? "on" : "off"),
                     Sides(Named(T("Also delete apps, settings, data and logs"), T("When this is off, they stay in the car and come back if you install CFW again.")), Apart(Switch(DeleteApps))),
@@ -613,7 +614,7 @@ namespace CicUsbSuite
             Func<string, string, string, bool, Tile> one = (key, name, note, logs) => new Tile(key, name + ", " + note + ", " + (AutoLogs == logs ? "on" : "off"),
                 Sides(Named(name, VersionOf(Product.AndroidAuto) + ", " + note), Apart(Choice(AutoLogs == logs))), Tile.Kind.Line, () => { AutoLogs = logs; Render(); });
             return Group(T("Uninstaller"), Card(one("autoLogs", T("Uninstaller"), T("copies the logs to the stick"), true), one("autoFull", T("Full uninstaller"), T("deletes the logs"), false)),
-                Note(T("Both remove Android Auto, its settings and its certificate from the car.")));
+                Note(T("Both remove Android Auto, its settings and its certificate from the car.")), Note(T(Other, "CarPlay")));
         }
 
         private UIElement StickGroup()

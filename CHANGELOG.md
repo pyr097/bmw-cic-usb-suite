@@ -2,6 +2,11 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## Next version
+
+- The uninstall pages of Android Auto and CarPlay say what happens to the other one: it stays in the car, and installing it again afterwards is
+  recommended, but not required.
+
 ## 1.5.0
 
 - **New: Apple CarPlay**, next to CFW and Android Auto. The app downloads the latest release of [bmw-cic-mmi](https://github.com/pyr097/bmw-cic-mmi), makes
