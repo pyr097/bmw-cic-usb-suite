@@ -126,8 +126,10 @@ namespace CicUsbSuite.Tests
             Throws("The download is damaged. Try again.", () => Stick.Plan(new[] { With(Product.XDrive, Zip(t, "b.zip", "plugins/cic-xdrive/plugin.ini", "plugins/cic-xdrive/../../evil")) }));
             File.WriteAllText(Path.Combine(t, "c.zip"), "no zip");
             Throws("The download is damaged. Try again.", () => Stick.Plan(new[] { With(Product.XDrive, Path.Combine(t, "c.zip")) }));
-            var car = Zip(t, "d.zip", "copie_scr.sh", "VERSION", "INSTMENU/instmenu", "INSTMENU/cpl.sh", "CPL/CPPlugin.so", "CPL/libcicplay.so", "CPLSET/name.txt", "MFI/x", "LICENSE", "AAP/AAPlugin.so", "other.txt");
-            Check(Product.CarPlay.File.IsMatch("cic_install-2026.12.16.zip") && Stick.Plan(new[] { With(Product.CarPlay, car) }).Count == 9, "CarPlay stick");
+            var car = Zip(t, "d.zip", "copie_scr.sh", "VERSION", "CPL/install.sh", "CPL/dspload", "CPL/CPPlugin.so", "CPL/libcicplay.so", "CPLSET/name.txt", "MFI/x", "LICENSE", "AAP/AAPlugin.so", "other.txt");
+            Check(Stick.Plan(new[] { With(Product.CarPlay, car) }).Count == 9, "CarPlay stick");
+            foreach (var p in new[] { Product.CarPlay, Product.CarPlayUninstaller })
+                Check(p.File.IsMatch("cic_cpl-2026.12.30.zip") == (p == Product.CarPlay) && p.File.IsMatch("cic_cpl-recovery.zip") == (p == Product.CarPlayUninstaller), "names of the CarPlay files");
             Directory.Delete(t, true);
         }
 
@@ -250,6 +252,13 @@ namespace CicUsbSuite.Tests
                 scripts.Add(GitHub.Sha256(Path.Combine(root, "copie_scr.sh")));
             }
             Check(scripts[0] != scripts[1], "the two uninstallers are the same");
+            var car = Stick.Plan(new[] { get(Product.CarPlay) });
+            Stick.Write(root, car, false, false, (a, b, c, d) => { }, CancellationToken.None);
+            Check(car.All(i => new FileInfo(Path.Combine(root, i.Path)).Length == i.Size) && Has(root, "CPLSET/name.txt") && !Directory.Exists(Path.Combine(root, "AAPUNINST")), "CarPlay stick");
+            Console.WriteLine("        " + car.Count + " files, " + car.Sum(i => i.Size) / 1024 + " KB");
+            var installer = GitHub.Sha256(Path.Combine(root, "copie_scr.sh"));
+            Stick.Write(root, Stick.Plan(new[] { get(Product.CarPlayUninstaller) }), true, true, (a, b, c, d) => { }, CancellationToken.None);
+            Check(!Directory.Exists(Path.Combine(root, "CPL")) && GitHub.Sha256(Path.Combine(root, "copie_scr.sh")) != installer, "CarPlay uninstall stick");
             File.WriteAllText(Path.Combine(folder, "x.bin"), "damaged");
             Throws("There is no release on GitHub yet.", () => { try { hub.Latest("no-such-repo", true, CancellationToken.None).Wait(); } catch (AggregateException e) { throw e.InnerException; } });
             Directory.Delete(folder, true);
@@ -291,11 +300,11 @@ namespace CicUsbSuite.Tests
                 Action<string, Action<MainWindow>> shot = (name, set) =>
                 {
                     var w = new MainWindow { Drive = stick, Drives = { stick, other } };
-                    w.Releases[Product.Cfw.Repo] = release("v.0.12.4r2", "v.0.12.4 Release 2");
-                    w.Releases[Product.Monitor.Repo] = release("v.0.9.5r4", "v.0.9.5 Release 4");
+                    w.Releases[Product.Cfw.Repo] = release("v.0.12.5r1", "v.0.12.5 Release 1");
+                    w.Releases[Product.Monitor.Repo] = release("v.0.9.7r1", "v.0.9.7 Release 1");
                     w.Releases[Product.XDrive.Repo] = release("v.0.8.5r1", "v.0.8.5 Release 1");
-                    w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8", "v.1.1.4rc8 Initial Release");
-                    w.Releases[Product.CarPlay.Repo] = release("v.1.0.0r1", "v.1.0.0 Release 1");
+                    w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8-wifi6", "v.1.1.4rc8-wifi6");
+                    w.Releases[Product.CarPlay.Repo] = release("2026.12.30", "2026.12.30");
                     set(w);
                     w.Render();
                     w.Content = null;
@@ -325,11 +334,10 @@ namespace CicUsbSuite.Tests
                 shot("ready-auto", w => { w.Now = Page.Ready; w.Adding = Project.AndroidAuto; });
                 shot("removed-auto", w => { w.Now = Page.Ready; w.Uninstalling = true; w.Removing = Project.AndroidAuto; });
                 shot("removed-auto-full", w => { w.Now = Page.Ready; w.Uninstalling = true; w.Removing = Project.AndroidAuto; w.AutoLogs = false; });
-                shot("install-carplay", w => { w.Now = Page.Install; w.CarPlay = true; w.Adding = Project.CarPlay; });
-                shot("install-cfw-of-three", w => { w.Now = Page.Install; w.CarPlay = true; });
-                shot("uninstall-carplay", w => { w.Now = Page.Uninstall; w.CarPlay = true; w.Removing = Project.CarPlay; });
-                shot("ready-carplay", w => { w.Now = Page.Ready; w.CarPlay = true; w.Adding = Project.CarPlay; });
-                shot("removed-carplay", w => { w.Now = Page.Ready; w.CarPlay = w.Uninstalling = true; w.Removing = Project.CarPlay; });
+                shot("install-carplay", w => { w.Now = Page.Install; w.Adding = Project.CarPlay; });
+                shot("uninstall-carplay", w => { w.Now = Page.Uninstall; w.Removing = Project.CarPlay; });
+                shot("ready-carplay", w => { w.Now = Page.Ready; w.Adding = Project.CarPlay; });
+                shot("removed-carplay", w => { w.Now = Page.Ready; w.Uninstalling = true; w.Removing = Project.CarPlay; });
                 shot("uninstall-erase", w => { w.Now = Page.Uninstall; w.Drive = other; });
                 shot("working", w => { w.Now = Page.Working; w.Step = 2; w.Percent = 62; w.Doing = Lang.T("Copying {0}", "Live Monitor"); });
                 shot("working-remove", w => { w.Now = Page.Working; w.Uninstalling = true; w.Step = 3; w.Percent = 88; w.Doing = Lang.T("Comparing with the originals"); });

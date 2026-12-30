@@ -67,13 +67,17 @@ namespace CicUsbSuite
             Paths = new[] { "copie_scr.sh", "AAPUNINST/" }, Needs = new[] { "copie_scr.sh", "AAPUNINST/README.txt" }
         };
 
-        /// <summary>One stick installs, updates and removes CarPlay: the user chooses in a menu on the screen of the car.
-        /// Without the name of its repository the app does not show CarPlay at all. The names of the files are those of the original project.</summary>
         public static readonly Product CarPlay = new Product
         {
-            Name = "CarPlay", Repo = "", File = Zip(@"^cic_install-\d.*\.zip$"),
-            Paths = new[] { "copie_scr.sh", "VERSION", "INSTMENU/", "CPL/", "CPLSET/", "ICONS/", "MFI/", "LICENSE*", "NOTICE*", "AAPLUGIN-*", "LICENCE.*" },
-            Needs = new[] { "copie_scr.sh", "INSTMENU/instmenu", "INSTMENU/cpl.sh", "CPL/CPPlugin.so", "CPL/libcicplay.so" }
+            Name = "CarPlay", Repo = "bmw-cic-mmi", File = Zip(@"^cic_cpl-\d.*\.zip$"),
+            Paths = new[] { "copie_scr.sh", "VERSION", "CPL/", "CPLSET/", "ICONS/", "MFI/", "LICENSE", "NOTICE", "AAPLUGIN-*", "LICENCE.*" },
+            Needs = new[] { "copie_scr.sh", "CPL/install.sh", "CPL/dspload", "CPL/CPPlugin.so", "CPL/libcicplay.so" }
+        };
+        /// <summary>Copies the logs to the stick before it removes CarPlay.</summary>
+        public static readonly Product CarPlayUninstaller = new Product
+        {
+            Name = "CarPlay", Repo = "bmw-cic-mmi", File = Zip(@"^cic_cpl-recovery\.zip$"),
+            Paths = new[] { "copie_scr.sh", "LICENSE" }, Needs = new[] { "copie_scr.sh" }
         };
     }
 
@@ -231,7 +235,7 @@ namespace CicUsbSuite
                     foreach (var file in Directory.EnumerateFiles(Full(root, name), "*", SearchOption.AllDirectories)) yield return file;
         }
 
-        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive", "AAP", "AAPUNINST", "INSTMENU", "CPL", "CPLSET", "ICONS", "MFI" };
+        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive", "AAP", "AAPUNINST", "CPL", "CPLSET", "ICONS", "MFI" };
 
         private static void Clear(string root)
         {

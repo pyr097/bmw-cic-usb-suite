@@ -41,8 +41,6 @@ namespace CicUsbSuite
         internal Page Now;
         internal bool Monitor = true, XDrive = true, DeleteApps = true, AutoLogs = true, EraseOk, Uninstalling, Loading, Unreachable;
         internal Project Adding, Removing;
-        /// <summary>CarPlay is offered once it has a place to download from.</summary>
-        internal bool CarPlay = Product.CarPlay.Repo != "";
         internal readonly Dictionary<string, Release> Releases = new Dictionary<string, Release>();
         internal List<UsbDrive> Drives = new List<UsbDrive>();
         internal UsbDrive Drive;
@@ -141,7 +139,7 @@ namespace CicUsbSuite
             Loading = true;
             Unreachable = false;
             Render();
-            foreach (var repo in new[] { Product.Cfw.Repo, Product.Monitor.Repo, Product.XDrive.Repo, Product.AndroidAuto.Repo, Product.CarPlay.Repo }.Where(name => name != ""))
+            foreach (var repo in new[] { Product.Cfw.Repo, Product.Monitor.Repo, Product.XDrive.Repo, Product.AndroidAuto.Repo, Product.CarPlay.Repo })
             {
                 try { Releases[repo] = await hub.Latest(repo, true, stop.Token); }
                 catch (SuiteException) { Unreachable = true; }
@@ -156,7 +154,7 @@ namespace CicUsbSuite
             var drive = Drive;
             var project = uninstall ? Removing : Adding;
             var products = new List<Product>();
-            if (project == Project.CarPlay) products.Add(Product.CarPlay);
+            if (project == Project.CarPlay) products.Add(uninstall ? Product.CarPlayUninstaller : Product.CarPlay);
             else if (project == Project.AndroidAuto) products.Add(!uninstall ? Product.AndroidAuto : AutoLogs ? Product.AutoUninstaller : Product.AutoFullUninstaller);
             else products.Add(uninstall ? Product.Uninstaller : Product.Cfw);
             if (!uninstall && project == Project.Cfw && Monitor) products.Add(Product.Monitor);
@@ -479,14 +477,8 @@ namespace CicUsbSuite
         /// <summary>One stick, one project.</summary>
         private UIElement Projects(string key, Project picked, Action<Project> pick)
         {
-            var all = new List<KeyValuePair<Project, string>>
-            {
-                // Three names have less room each.
-                new KeyValuePair<Project, string>(Project.Cfw, CarPlay ? "CFW" : T("CFW and plugins")), new KeyValuePair<Project, string>(Project.AndroidAuto, "Android Auto")
-            };
-            if (CarPlay) all.Add(new KeyValuePair<Project, string>(Project.CarPlay, "CarPlay"));
             var g = new Grid();
-            foreach (var one in all)
+            foreach (var one in new Dictionary<Project, string> { [Project.Cfw] = "CFW", [Project.AndroidAuto] = "Android Auto", [Project.CarPlay] = "CarPlay" })
             {
                 if (g.Children.Count > 0) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
                 g.ColumnDefinitions.Add(new ColumnDefinition());
@@ -513,8 +505,7 @@ namespace CicUsbSuite
                 Monitor && Mine.Text != "" ? new Tile("mine", T("My screens") + ", " + (WithMine ? "on" : "off"), Sides(Named(T("My screens"), Mine.Names == "" ? T("for Live Monitor") : Mine.Names), Apart(Switch(WithMine))),
                     Tile.Kind.Line, () => { WithMine = !WithMine; Render(); }) : null)));
 
-        private const string CarPlayNeeds = "Needs a CIC HIGH with a supported software version. Wireless needs a TP-Link Archer T2UB Nano.";
-        private const string CarPlaySame = "Installing and removing use the same stick. You choose in the menu on the screen of the car.";
+        private const string CarPlayNeeds = "Needs a CIC HIGH with a supported software version. Wireless needs a TP-Link Archer T2UB Nano or T600UB Nano.";
 
         private bool PutMine => Adding == Project.Cfw && Monitor && WithMine && Mine.Text != "";
 
@@ -610,7 +601,7 @@ namespace CicUsbSuite
 
         private FrameworkElement Uninstall() => Halves(
             Down(Between, Group(T("Remove"), Projects("remove", Removing, p => Removing = p)), StickGroup()),
-            Removing == Project.CarPlay ? Group(T("Uninstaller"), Card(Row(Named("CarPlay", VersionOf(Product.CarPlay)))), Note(T(CarPlaySame))) :
+            Removing == Project.CarPlay ? Group(T("Uninstaller"), Card(Row(Named("CarPlay", VersionOf(Product.CarPlay)))), Note(T("It copies the logs to the stick first. Android Auto stays in the car."))) :
             Removing == Project.AndroidAuto ? AutoUninstallers() : Group(T("Uninstaller"), Card(Row(Named("CFW", VersionOf(Product.Cfw))),
                 new Tile("deleteApps", T("Also delete apps, settings, data and logs") + ", " + (DeleteApps ? "on" : "off"),
                     Sides(Named(T("Also delete apps, settings, data and logs"), T("When this is off, they stay in the car and come back if you install CFW again.")), Apart(Switch(DeleteApps))),
@@ -688,7 +679,7 @@ namespace CicUsbSuite
         private FrameworkElement MakeButton(bool uninstall)
         {
             // Ticking the box is the permission to erase.
-            var button = Tile.Button("make", T(uninstall && Removing != Project.CarPlay ? "Erase and make uninstall stick" : "Erase and make stick"), Tile.Kind.Danger, Drive != null && EraseOk ? () => Make(uninstall) : (Action)null);
+            var button = Tile.Button("make", T(uninstall ? "Erase and make uninstall stick" : "Erase and make stick"), Tile.Kind.Danger, Drive != null && EraseOk ? () => Make(uninstall) : (Action)null);
             button.MinWidth = 240;
             button.Margin = new Thickness(24, 0, 0, 0);
             return button;
@@ -715,17 +706,10 @@ namespace CicUsbSuite
         private FrameworkElement Ready()
         {
             string start = T("Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).");
-            if ((Uninstalling ? Removing : Adding) == Project.CarPlay)
-            {
-                string glovebox = T("Insert the stick in the USB port of the glovebox. A menu appears on the screen."), wait = T("Leave the stick in until the screen restarts by itself.");
-                if (Uninstalling)
-                    return Finished(T("Stick ready"), T("It removes"), Removed(), new[] { start, glovebox, T("Turn the iDrive knob to {0}, press it and confirm.", "Uninstall CarPlay"), wait }, T(CarPlaySame));
-                return Finished(T("Stick ready"), T("On the stick"), AppNames(),
-                    new[] { start, glovebox, T("Turn the iDrive knob to {0} or {1} and press it.", "Install CarPlay", "Update CarPlay"), wait,
-                        T("Take the stick out and connect the iPhone with a data cable. Open Multimedia > Apple CarPlay and choose Connect.") },
-                    T("No CarPlay in the menu? The car needs REMOTE_HMI coded to active. For calls and Siri it also needs SVS. This stick cannot change coding."),
-                    T(CarPlayNeeds));
-            }
+            if (Uninstalling && Removing == Project.CarPlay)
+                return Finished(T("Uninstall stick ready"), T("It removes"), Removed(),
+                    new[] { start, T("Insert the stick in the USB port of the glovebox. It first saves the logs to the stick, then removes CarPlay. There is no progress screen."), T("Leave it in until the screen restarts by itself.") },
+                    T("Keep this stick apart from the install stick, so that you do not remove CarPlay by mistake."));
             if (Uninstalling && Removing == Project.AndroidAuto)
                 return Finished(T("Uninstall stick ready"), T("It removes"), Removed(),
                     new[] { start, T(AutoLogs ? "Insert the stick. It first saves the logs to the stick, then removes Android Auto. There is no progress screen."
@@ -737,6 +721,12 @@ namespace CicUsbSuite
                     T("Keep this stick apart from the install stick, so that you do not remove CFW by mistake."));
 
             string insert = T("Insert the stick. A progress screen appears."), leave = T("Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.");
+            if (Adding == Project.CarPlay)
+                return Finished(T("Stick ready"), T("On the stick"), AppNames(),
+                    new[] { start, T("Insert the stick in the USB port of the glovebox. There is no progress screen."), leave,
+                        T("Take the stick out and connect the iPhone with a data cable. Open Multimedia > Apple CarPlay and choose Connect.") },
+                    T("No CarPlay in the menu? The car needs REMOTE_HMI coded to active. For calls and Siri it also needs SVS. This stick cannot change coding."),
+                    T(CarPlayNeeds), T("Android Auto can be in the same car, from its own stick. Only one of them runs at a time."));
             if (Adding == Project.AndroidAuto)
                 return Finished(T("Stick ready"), T("On the stick"), AppNames(),
                     new[] { start, insert, leave, T("Take the stick out and connect the phone with a cable. Open Multimedia > Android Auto and choose Connect.") },
@@ -790,11 +780,12 @@ namespace CicUsbSuite
                     Credit(new Inline[] { Link("josemalm32", original.TrimEnd('/')) }, T("original projects"), Link("CFW", original + "cic-plugin-framework"), Link("Live Monitor", original + "cic-live-monitor"),
                         Link("xDrive", original + "cic-xdrive"), Link("BMW Diagnostics", original + "cic-bmw-diagnostics"), Link("Android Auto", original + "bmw-cic-androidauto")),
                     Credit(new Inline[] { Link("pyr097", me.TrimEnd('/')) }, T("these versions and this app"), Link("CFW", me + "cic-plugin-framework"), Link("Live Monitor", me + "cic-live-monitor"),
-                        Link("xDrive", me + "cic-xdrive"), Link("Android Auto", me + "bmw-cic-androidauto"), Link("USB Suite", me + Updater.Repo)),
+                        Link("xDrive", me + "cic-xdrive"), Link("Android Auto", me + "bmw-cic-androidauto"), Link("CarPlay", me + "bmw-cic-mmi"), Link("USB Suite", me + Updater.Repo)),
                     Credit(new Inline[] { Link("Claude", "https://claude.ai"), new Run(" " + T("by Anthropic")) }, T("Code, design and translations")),
                     Credit(new Inline[] { Link("AdamOnDrive", "https://github.com/AdamOnDrive"), new Run(", "), Link("Pandza", "https://github.com/Pandza") }, T("Reviews of the original CFW")),
                     Credit(new Inline[] { Link("dertechnikfrea", "https://github.com/dertechnikfrea"), new Run(", "), Link("fcischele", "https://github.com/fcischele"), new Run(", "), Link("mjoliver", "https://github.com/mjoliver"),
-                        new Run(", "), Link("wdijahah", "https://github.com/wdijahah") }, "", Link("Android Auto", me + "bmw-cic-androidauto/blob/main/CREDITS.md")),
+                        new Run(", "), Link("wdijahah", "https://github.com/wdijahah"),
+                        new Run(", "), Link("frvnzz", "https://github.com/frvnzz") }, "", Link("Android Auto", me + "bmw-cic-androidauto/blob/main/CREDITS.md"), Link("CarPlay", me + "bmw-cic-mmi#credits")),
                     Credit(new Inline[] { Link("LVGL", "https://lvgl.io"), new Run(", "), Link("Montserrat", "https://github.com/JulietaUla/Montserrat") }, T("Graphics library and font")))),
                 1.1);
         }

@@ -2,6 +2,16 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.5.0
+
+- **New: Apple CarPlay**, next to CFW and Android Auto. The app downloads the latest release of [bmw-cic-mmi](https://github.com/pyr097/bmw-cic-mmi), makes
+  the stick and shows the steps for the car.
+- **Uninstall stick for CarPlay**: it copies the logs to the stick, then removes CarPlay with its settings and paired phones. Android Auto stays.
+- Android Auto and CarPlay can be in the same car, each from its own stick. Only one of them runs at a time.
+- The app says before erasing when a stick holds logs of CarPlay.
+
+CarPlay needs a CIC HIGH with a [supported software version](https://github.com/pyr097/bmw-cic-mmi/blob/main/cpl/README.md#supported-hmimain-builds) and `REMOTE_HMI` coded to active.
+
 ## 1.4.1
 
 - The red warning about erasing the stick now has a **box to tick** instead of a switch, and says that you agree to it. **Erase and make stick** works
