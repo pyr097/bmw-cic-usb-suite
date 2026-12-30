@@ -27,7 +27,7 @@ One file for Windows 10 and 11. Download it and open it.
 ## How to use it
 
 1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
-2. Choose **CFW**, **Android Auto** or **CarPlay**. With CFW, turn **Live Monitor** and **xDrive** on or off.
+2. Choose **CFW + Plugins**, **Android Auto** or **CarPlay**. With CFW, turn **Live Monitor** and **xDrive** on or off.
 3. Insert a USB stick, up to 8 GB recommended, and choose it. **Copy what you want to keep to the PC first**, because the whole stick is erased.
 4. Tick the red box to agree to that, and press **Erase and make stick** at the bottom right. Windows asks for permission to format. Wait until
    the app says that the stick is ready.
@@ -113,7 +113,7 @@ The apps do not offer the same on every car. They hide what a car does not have,
 
 Choose first what to remove.
 
-**CFW:** the stick removes any version of CFW. **Also delete apps, settings, data and logs** is on at first. When it is
+**CFW + Plugins:** the stick removes any version of CFW. **Also delete apps, settings, data and logs** is on at first. When it is
 off, they stay in the car and come back if you install CFW again. The logs are always copied to the stick first.
 
 **Android Auto** has two uninstallers. Both remove the plugin, its settings and its certificate, and show no progress screen:

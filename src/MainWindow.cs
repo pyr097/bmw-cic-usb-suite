@@ -478,11 +478,11 @@ namespace CicUsbSuite
         private UIElement Projects(string key, Project picked, Action<Project> pick)
         {
             var g = new Grid();
-            foreach (var one in new Dictionary<Project, string> { [Project.Cfw] = "CFW", [Project.AndroidAuto] = "Android Auto", [Project.CarPlay] = "CarPlay" })
+            foreach (var one in new Dictionary<Project, string> { [Project.Cfw] = "CFW + Plugins", [Project.AndroidAuto] = "Android Auto", [Project.CarPlay] = "CarPlay" })
             {
                 if (g.Children.Count > 0) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
-                // The longest name gets the most room.
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(one.Key == Project.Cfw ? 4 : one.Key == Project.AndroidAuto ? 6 : 5, GridUnitType.Star) });
+                // As wide as the names, so that all three fit in the smallest window.
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(one.Key == Project.Cfw ? 14 : one.Key == Project.AndroidAuto ? 12.5 : 8.5, GridUnitType.Star) });
                 var tile = Tile.Button(key + one.Key, one.Value, picked == one.Key ? Tile.Kind.PartOn : Tile.Kind.Part, () => { pick(one.Key); Render(); }, 48);
                 Grid.SetColumn(tile, g.ColumnDefinitions.Count - 1);
                 g.Children.Add(tile);

@@ -264,7 +264,7 @@ namespace CicUsbSuite
                 lineColour = line.Background;
                 inner.Children.Add(line);
             }
-            var side = kind == Kind.Tab || kind == Kind.TabOpen || kind == Kind.Corner ? 0 : kind == Kind.Part || kind == Kind.PartOn ? 6 : 19;
+            var side = kind == Kind.Tab || kind == Kind.TabOpen || kind == Kind.Corner ? 0 : kind == Kind.Part || kind == Kind.PartOn ? 4 : 19;
             inner.Children.Add(new Border { Padding = new Thickness(side, kind == Kind.Line || kind == Kind.Danger ? 11 : 0, side, kind == Kind.Line || kind == Kind.Danger ? 11 : 0), Child = content });
             box = new Border
             {
