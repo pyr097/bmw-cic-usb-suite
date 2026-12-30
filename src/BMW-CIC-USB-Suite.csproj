@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Raise this in main and GitHub makes the release by itself (.github/workflows/build.yml). -->
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
 
     <!-- .NET Framework 4.8 is part of Windows 10 and 11: one small exe, nothing to install. -->
     <TargetFramework>net48</TargetFramework>
