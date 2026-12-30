@@ -368,6 +368,7 @@ namespace CicUsbSuite.Tests
         private static void Editing(string pictures, string root)
         {
             Lang.Show(0);
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
             var info = new DriveInfo(root);
             var w = new MainWindow { Now = Page.Screens, Mine = new Screens() };
             Action<string, Func<bool>, int> until = (what, done, seconds) =>

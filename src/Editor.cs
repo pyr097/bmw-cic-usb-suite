@@ -282,7 +282,7 @@ namespace CicUsbSuite
 
         public void Speak(string lang)
         {
-            if (Now != State.Ready || lang == language) return;
+            if (Now != State.Ready || Web == null || lang == language) return;
             language = lang;
             Web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"language\",\"lang\":\"" + lang + "\"}");
         }
