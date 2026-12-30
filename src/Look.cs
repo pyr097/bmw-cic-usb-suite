@@ -131,7 +131,7 @@ namespace CicUsbSuite
             };
             if (on)
             {
-                var tick = Shape("M1.500,7 L6.500,12 L16,1.500", 18, 14, DangerBack, 3);
+                var tick = Tile.Shape("M1.500,7 L6.500,12 L16,1.500", 18, 14, DangerBack, 3);
                 tick.HorizontalAlignment = HorizontalAlignment.Center;
                 tick.VerticalAlignment = VerticalAlignment.Center;
                 box.Child = tick;
