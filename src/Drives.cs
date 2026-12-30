@@ -20,12 +20,19 @@ namespace CicUsbSuite
         public string Letter => Root.Substring(0, 2);
         public bool Fat32 => string.Equals(Format, "FAT32", StringComparison.OrdinalIgnoreCase);
 
-        public override string ToString()
+        public string Name => string.IsNullOrEmpty(Label) ? "USB" : Label;
+
+        /// <summary>The size and the format, such as "16 GB, FAT32".</summary>
+        public string Kind
         {
-            var text = Letter + "  " + (string.IsNullOrEmpty(Label) ? "USB" : Label);
-            if (Size > 0) text += ", " + (Size >= 950000000 ? Math.Round(Size / 1e9) + " GB" : Math.Round(Size / 1e6) + " MB");
-            return text + ", " + (string.IsNullOrEmpty(Format) ? "RAW" : Format);
+            get
+            {
+                var size = Size <= 0 ? "" : (Size >= 950000000 ? Math.Round(Size / 1e9) + " GB" : Math.Round(Size / 1e6) + " MB") + ", ";
+                return size + (string.IsNullOrEmpty(Format) ? "RAW" : Format);
+            }
         }
+
+        public override string ToString() => Letter + "  " + Name + ", " + Kind;
 
         public static List<UsbDrive> All()
         {

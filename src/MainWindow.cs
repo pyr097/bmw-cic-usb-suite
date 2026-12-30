@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -14,6 +15,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using static CicUsbSuite.Lang;
 using static CicUsbSuite.Look;
@@ -27,12 +29,11 @@ namespace CicUsbSuite
     internal sealed class MainWindow : Window
     {
         public const string Name_ = "BMW CIC USB Suite by pyr097";
-        internal const double W = 880, H = 800;
+        internal const double W = 1120, H = 640, SmallestW = 900, SmallestH = 520;
 
         private readonly GitHub hub = new GitHub(Path.Combine(Program.Folder, "downloads"));
         private readonly CancellationTokenSource stop = new CancellationTokenSource();
         private readonly DispatcherTimer plugged = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
-        private double scale = 1;
         private bool writing;
 
         // What the pages show. The tests set these to draw every page.
@@ -48,8 +49,9 @@ namespace CicUsbSuite
         internal Release Newer;
         internal string NewExe;
 
-        internal readonly Grid Surface = new Grid { Width = W, Height = H, Background = Back };
-        internal FrameworkElement Body;
+        internal readonly Grid Surface = new Grid { Background = Back };
+        internal ScrollViewer Pages;
+        private Page shown;
         private Gauge gauge;
         private TextBlock doing;
 
@@ -57,19 +59,24 @@ namespace CicUsbSuite
         {
             Title = Name_;
             Icon = BitmapFrame.Create(new Uri("pack://application:,,,/BMW-CIC-USB-Suite;component/app.ico"));
-            WindowStyle = WindowStyle.None;
-            ResizeMode = ResizeMode.CanMinimize;
+            ResizeMode = ResizeMode.CanResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            // The app draws its own title bar. Windows still moves, resizes, snaps and maximizes the window.
+            WindowChrome.SetWindowChrome(this, new WindowChrome
+            {
+                CaptionHeight = 40, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0), CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false
+            });
             Background = Back;
             FontFamily = Look.Font;
             UseLayoutRounding = true;
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
-            // The whole window gets smaller on a small screen, instead of being cut off.
+            // On a small screen the window starts smaller, and the page scrolls.
             var area = SystemParameters.WorkArea;
-            scale = Math.Min(1, Math.Min((area.Width - 16) / W, (area.Height - 16) / H));
-            Width = W * scale;
-            Height = H * scale;
-            Content = new Viewbox { Child = Surface, Stretch = Stretch.Uniform };
+            Width = Math.Min(W, area.Width - 16);
+            Height = Math.Min(H, area.Height - 16);
+            MinWidth = Math.Min(SmallestW, Width);
+            MinHeight = Math.Min(SmallestH, Height);
+            Content = Surface;
             TextElement.SetFontFamily(Surface, Look.Font);
 
             Now = Chosen ? Page.Install : Page.Language;
@@ -78,16 +85,44 @@ namespace CicUsbSuite
             plugged.Tick += (s, e) => { plugged.Stop(); if (Now == Page.Install || Now == Page.Uninstall) FindDrives(); };
             Loaded += (s, e) => { FindDrives(); FindReleases(); };
             SourceInitialized += (s, e) => ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Hook);
+            StateChanged += (s, e) => { if (WindowState != WindowState.Minimized) Render(); };
             Closing += (s, e) => { if (writing) e.Cancel = true; else stop.Cancel(); };
         }
 
-        /// <summary>Windows tells when a stick is inserted or removed.</summary>
+        /// <summary>Windows tells when a stick is inserted or removed, and asks how large the window may be.</summary>
         private IntPtr Hook(IntPtr window, int message, IntPtr w, IntPtr l, ref bool handled)
         {
-            const int deviceChange = 0x219;
+            const int deviceChange = 0x219, sizeLimits = 0x24;
             if (message == deviceChange) { plugged.Stop(); plugged.Start(); }
+            if (message == sizeLimits) handled = Limits(window, l);
             return IntPtr.Zero;
         }
+
+        /// <summary>Maximized, a window without the title bar of Windows would cover the taskbar and stick out of the screen.</summary>
+        private bool Limits(IntPtr window, IntPtr where)
+        {
+            var screen = new MonitorInfo { Size = Marshal.SizeOf(typeof(MonitorInfo)) };
+            var source = HwndSource.FromHwnd(window);
+            if (source?.CompositionTarget == null || !GetMonitorInfo(MonitorFromWindow(window, 2), ref screen)) return false;
+            var limits = (SizeLimits)Marshal.PtrToStructure(where, typeof(SizeLimits));
+            Rect_ all = screen.All, work = screen.Work;
+            limits.MaxX = work.Left - all.Left;
+            limits.MaxY = work.Top - all.Top;
+            limits.MaxWidth = work.Right - work.Left;
+            limits.MaxHeight = work.Bottom - work.Top;
+            if (limits.MaxHeight == all.Bottom - all.Top) limits.MaxHeight--; // a hidden taskbar can still come up
+            var dots = source.CompositionTarget.TransformToDevice;
+            limits.MinWidth = (int)Math.Ceiling(MinWidth * dots.M11);
+            limits.MinHeight = (int)Math.Ceiling(MinHeight * dots.M22);
+            Marshal.StructureToPtr(limits, where, false);
+            return true;
+        }
+
+        [StructLayout(LayoutKind.Sequential)] private struct Rect_ { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public Rect_ All, Work; public uint Flags; }
+        [StructLayout(LayoutKind.Sequential)] private struct SizeLimits { public int X, Y, MaxWidth, MaxHeight, MaxX, MaxY, MinWidth, MinHeight, LargestWidth, LargestHeight; }
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
         // ---- Work -------------------------------------------------------------------------------------------------
 
@@ -277,30 +312,23 @@ namespace CicUsbSuite
             doing = null;
 
             var page = new DockPanel { LastChildFill = true };
-            var bar = TitleBar();
-            DockPanel.SetDock(bar, Dock.Top);
-            page.Children.Add(bar);
-            if (Now != Page.Language)
-            {
-                var tabs = Tabs();
-                DockPanel.SetDock(tabs, Dock.Top);
-                page.Children.Add(tabs);
-            }
-
+            Action<UIElement, Dock> put = (part, side) => { DockPanel.SetDock(part, side); page.Children.Add(part); };
+            put(TitleBar(), Dock.Top);
+            if (Now != Page.Language) put(Tabs(), Dock.Top);
             var bottom = Bottom();
-            var inside = new DockPanel { Margin = new Thickness(44, 22, 44, 38) };
-            if (bottom != null)
-            {
-                DockPanel.SetDock(bottom, Dock.Bottom);
-                inside.Children.Add(bottom);
-            }
-            Body = Middle();
-            Body.VerticalAlignment = VerticalAlignment.Top;
-            inside.Children.Add(Body);
-            page.Children.Add(inside);
+            if (bottom != null) put(new Border { Background = Foot, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = Space(bottom, 18, 18) }, Dock.Bottom);
+
+            // The same page stays where it was scrolled to.
+            var at = Pages != null && shown == Now ? Pages.VerticalOffset : 0;
+            shown = Now;
+            var middle = Middle();
+            middle.VerticalAlignment = VerticalAlignment.Top;
+            Pages = Scroll(Space(middle, Between, Between));
+            page.Children.Add(Pages);
 
             Surface.Children.Clear();
-            Surface.Children.Add(new Border { BorderBrush = Edge, BorderThickness = new Thickness(1), Child = page });
+            Surface.Children.Add(new Border { BorderBrush = Edge, BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 0 : 1), Child = page });
+            if (at > 0) Pages.ScrollToVerticalOffset(at);
 
             if (focused == null) return;
             Surface.UpdateLayout();
@@ -319,21 +347,31 @@ namespace CicUsbSuite
 
         private FrameworkElement TitleBar()
         {
+            var large = WindowState == WindowState.Maximized;
             var g = new Grid { Height = 40, Background = Back };
             var name = Say(Name_, 13, Muted);
-            name.Margin = new Thickness(44, 0, 0, 0);
+            name.Margin = new Thickness(Edge_, 0, 0, 0);
             g.Children.Add(name);
             g.Children.Add(new StackPanel
             {
                 Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-                Children = { Corner("minimize", T("Minimize"), "M0,6 L12,6", () => WindowState = WindowState.Minimized), Corner("close", T("Close"), "M0,0 L12,12 M12,0 L0,12", Close) }
+                Children =
+                {
+                    Corner("minimize", T("Minimize"), "M0,6 L12,6", () => WindowState = WindowState.Minimized),
+                    large ? Corner("maximize", T("Restore"), "M1,4 L8,4 L8,11 L1,11 Z M4,4 L4,1 L11,1 L11,8 L8,8", () => WindowState = WindowState.Normal)
+                        : Corner("maximize", T("Maximize"), "M1,1 L11,1 L11,11 L1,11 Z", () => WindowState = WindowState.Maximized),
+                    Corner("close", T("Close"), "M0,0 L12,12 M12,0 L0,12", Close)
+                }
             });
-            g.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
             return g;
         }
 
-        private static Tile Corner(string key, string name, string shape, Action press) =>
-            new Tile(key, name, Shape(shape, 12, 12, Muted, 1.4), Tile.Kind.Tab, press, 40) { Width = 52, IsTabStop = false };
+        private static Tile Corner(string key, string name, string shape, Action press)
+        {
+            var tile = new Tile(key, name, Shape(shape, 12, 12, Muted, 1.4), Tile.Kind.Corner, press, 40) { Width = 48, IsTabStop = false };
+            WindowChrome.SetIsHitTestVisibleInChrome(tile, true);
+            return tile;
+        }
 
         private static UIElement Shape(string data, double width, double height, Brush colour, double line) => new System.Windows.Shapes.Path
         {
@@ -344,16 +382,37 @@ namespace CicUsbSuite
         private FrameworkElement Tabs()
         {
             var open = Now == Page.About ? Page.About : Now == Page.Uninstall || (Now != Page.Install && Uninstalling) ? Page.Uninstall : Page.Install;
-            var g = new UniformGrid { Rows = 1, Margin = new Thickness(38, 6, 38, 0) };
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var tab in new[] { Page.Install, Page.Uninstall, Page.About })
             {
                 var name = T(tab.ToString());
-                var label = Spaced(name, 16, tab == open ? Look.Text : Muted);
-                label.HorizontalAlignment = HorizontalAlignment.Center;
-                g.Children.Add(new Tile("tab" + tab, name, label, tab == open ? Tile.Kind.TabOpen : Tile.Kind.Tab,
-                    Now == Page.Working ? null : (Action)(() => Go(tab)), 46) { Margin = new Thickness(6, 0, 6, 0) });
+                tabs.Children.Add(new Tile("tab" + tab, name, Say(name, 17, tab == open ? Look.Text : Muted), tab == open ? Tile.Kind.TabOpen : Tile.Kind.Tab,
+                    Now == Page.Working ? null : (Action)(() => Go(tab)), 56) { Margin = new Thickness(0, 0, Between, 0) });
             }
-            return g;
+            var status = Status(out var colour);
+            var side = status == "" ? null : Across(10, new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = colour, VerticalAlignment = VerticalAlignment.Center }, Say(status, 15));
+            if (side != null) side.VerticalAlignment = VerticalAlignment.Center;
+            return new Border { BorderBrush = Line, BorderThickness = new Thickness(0, 0, 0, 1), Child = Space(Sides(tabs, side), 0, 0) };
+        }
+
+        /// <summary>One line at the top right: what the app is doing or waiting for.</summary>
+        private string Status(out Brush colour)
+        {
+            colour = Caption;
+            if (Now == Page.Working) return T("Working...");
+            colour = Good;
+            if (Now == Page.Ready) return T("You can take it out");
+            if (Now != Page.Install && Now != Page.Uninstall) return "";
+            colour = Caption;
+            if (Loading && Releases.Count == 0) return T("Getting the versions...");
+            if (Drive == null) return T("Insert a USB stick");
+            colour = Danger;
+            if (!Drive.Fat32) return T("Wrong format");
+            if (Unreachable) return T("No internet");
+            colour = Good;
+            if (!Releases.Values.Any(r => r.Offline)) return T("Ready");
+            colour = Caption;
+            return T("No internet, using the saved copies");
         }
 
         private FrameworkElement Middle()
@@ -374,89 +433,120 @@ namespace CicUsbSuite
         {
             switch (Now)
             {
-                case Page.Language: return Tile.Button("continue", T("Continue"), Tile.Kind.Selected, () => { Save(); Go(Page.Install); });
-                case Page.Install: return MakeButton(false);
-                case Page.Uninstall: return MakeButton(true);
-                case Page.About: return License();
-                case Page.Ready: return Pair(Tile.Button("close2", T("Close"), Tile.Kind.Selected, Close), Tile.Button("again", T("Make another"), Tile.Kind.Plain, Start));
-                case Page.Failed: return Pair(Tile.Button("retry", T("Try again"), Tile.Kind.Selected, Start), Tile.Button("about", T("Check for updates"), Tile.Kind.Plain, () => { Go(Page.About); CheckForUpdate(); }));
+                case Page.Language: return Sides(new Grid(), Main("continue", T("Continue"), () => { Save(); Go(Page.Install); }));
+                case Page.Install: return Sides(Note(What()), MakeButton(false));
+                case Page.Uninstall: return Sides(Note(What()), MakeButton(true));
+                case Page.Ready: return Sides(new Grid(), Across(12, Second("again", T("Make another"), Start), Main("close2", T("Close"), Close)));
+                case Page.Failed: return Sides(new Grid(), Across(12, Second("about", T("Check for updates"), () => { Go(Page.About); CheckForUpdate(); }), Main("retry", T("Try again"), Start)));
                 default: return null;
             }
         }
+
+        private static Tile Main(string key, string text, Action press) { var t = Tile.Button(key, text, Tile.Kind.Main, press); t.MinWidth = 240; return t; }
+        private static Tile Second(string key, string text, Action press) { var t = Tile.Button(key, text, Tile.Kind.Plain, press); t.MinWidth = 200; return t; }
+        private static TextBlock Big(string text) => Say(text, 24, null, true);
 
         private void Start() { Go(Uninstalling ? Page.Uninstall : Page.Install); FindDrives(); FindReleases(); }
 
         private FrameworkElement ChooseLanguage()
         {
-            var rows = Names.Select((name, i) => (UIElement)new Tile("language" + i, name, Say(name), i == Index ? Tile.Kind.Selected : Tile.Kind.Plain, () => { Lang.Show(i); Render(); })).ToArray();
-            var left = (rows.Length + 1) / 2;
-            return Down(0, Head("BMW CIC USB Suite", ""), Group(T("Language"), "", true), Pair(Down(10, rows.Take(left).ToArray()), Down(10, rows.Skip(left).ToArray())),
-                new Border { Margin = new Thickness(0, 18, 0, 0), Child = Note(T("You can change it later in About.")) });
+            const int across = 3;
+            var g = new Grid();
+            for (var c = 0; c < across; c++) g.ColumnDefinitions.Add(new ColumnDefinition());
+            for (var i = 0; i < Names.Length; i++)
+            {
+                var n = i;
+                if (i % across == 0) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var tile = Tile.Button("language" + i, Names[i], i == Index ? Tile.Kind.PartOn : Tile.Kind.Part, () => { Lang.Show(n); Render(); }, 56);
+                var box = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(6), Child = tile, Margin = new Thickness(i % across == 0 ? 0 : 6, 0, i % across == across - 1 ? 0 : 6, 12) };
+                Grid.SetColumn(box, i % across);
+                Grid.SetRow(box, i / across);
+                g.Children.Add(box);
+            }
+            return Down(Between, Big("BMW CIC USB Suite"), Group(T("Language"), g, Note(T("You can change it later in About."))));
         }
 
         /// <summary>A stick is for CFW or for Android Auto, never both: the car runs only one installer.</summary>
-        private UIElement Projects(string key, bool auto, Action<bool> pick) => Pair(
-            new Tile(key + "Cfw", T("CFW and plugins"), Say(T("CFW and plugins")), auto ? Tile.Kind.Plain : Tile.Kind.Selected, () => { pick(false); Render(); }, 50),
-            new Tile(key + "Auto", "Android Auto", Say("Android Auto"), auto ? Tile.Kind.Selected : Tile.Kind.Plain, () => { pick(true); Render(); }, 50));
+        private UIElement Projects(string key, bool auto, Action<bool> pick)
+        {
+            Func<string, string, bool, Tile> part = (id, name, isAuto) => Tile.Button(key + id, name, auto == isAuto ? Tile.Kind.PartOn : Tile.Kind.Part, () => { pick(isAuto); Render(); }, 48);
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            Tile cfw = part("Cfw", T("CFW and plugins"), false), android = part("Auto", "Android Auto", true);
+            Grid.SetColumn(android, 2);
+            g.Children.Add(cfw);
+            g.Children.Add(android);
+            return new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Child = g };
+        }
 
         private string VersionOf(Product p) => Releases.TryGetValue(p.Repo, out var r) ? r.Label : Loading ? "..." : "-";
 
         private Tile App(Product p, string note, bool on, Action flip) => new Tile("app" + p.Name, p.Name + ", " + (on ? "on" : "off"),
-            Sides(Named(p.Name, note), Across(16, Say(VersionOf(p), 17, Muted), Switch(on))), Tile.Kind.Plain, () => { flip(); Render(); });
+            Sides(Named(p.Name, VersionOf(p) + (note == "" ? "" : ", " + note)), Apart(Switch(on))), Tile.Kind.Line, () => { flip(); Render(); });
 
-        private string Status()
-        {
-            if (Loading && Releases.Count == 0) return T("Getting the versions...");
-            if (Drive == null) return T("Insert a USB stick");
-            if (!Drive.Fat32) return T("Wrong format");
-            if (Unreachable) return T("No internet");
-            return T(Releases.Values.Any(r => r.Offline) ? "No internet, using the saved copies" : "Ready");
-        }
-
-        private FrameworkElement Install() => Down(0,
-            Head(T("Make a stick"), Status()),
-            Group(T("Project"), "", true), Projects("install", Auto, on => Auto = on),
-            Group(T("Apps")),
-            Auto ? Down(14, Row(Say("Android Auto"), Say(VersionOf(Product.AndroidAuto), 17, Muted)),
+        private FrameworkElement Install() => Halves(
+            Down(Between, Group(T("Project"), Projects("install", Auto, on => Auto = on)), StickGroup()),
+            Auto ? Group(T("Apps"), Card(Row(Named("Android Auto", VersionOf(Product.AndroidAuto)))),
                 Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."))) :
-            Down(10, Row(Say("CFW"), Say(VersionOf(Product.Cfw), 17, Muted)),
+            Group(T("Apps"), Card(Row(Named("CFW", VersionOf(Product.Cfw)), Say(T("Always included"), 14, Muted)),
                 App(Product.Monitor, "", Monitor, () => Monitor = !Monitor),
-                App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive)),
-            StickRows());
+                App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive))));
 
-        private FrameworkElement Uninstall() => Down(0,
-            Head(T("Make an uninstall stick"), Status()),
-            Group(T("Remove"), "", true), Projects("remove", AutoRemove, on => AutoRemove = on),
-            Group(T("Uninstaller")),
-            AutoRemove ? AutoUninstallers() : Down(14, Down(10, Row(Say("CFW"), Say(VersionOf(Product.Cfw), 17, Muted)),
+        private FrameworkElement Uninstall() => Halves(
+            Down(Between, Group(T("Remove"), Projects("remove", AutoRemove, on => AutoRemove = on)), StickGroup()),
+            AutoRemove ? AutoUninstallers() : Group(T("Uninstaller"), Card(Row(Named("CFW", VersionOf(Product.Cfw))),
                 new Tile("deleteApps", T("Also delete apps, settings, data and logs") + ", " + (DeleteApps ? "on" : "off"),
-                    Sides(Say(T("Also delete apps, settings, data and logs")), Switch(DeleteApps)), Tile.Kind.Plain, () => { DeleteApps = !DeleteApps; Render(); })),
-                Note(T("When this is off, they stay in the car and come back if you install CFW again."))),
-            StickRows());
+                    Sides(Named(T("Also delete apps, settings, data and logs"), T("When this is off, they stay in the car and come back if you install CFW again.")), Apart(Switch(DeleteApps))),
+                    Tile.Kind.Line, () => { DeleteApps = !DeleteApps; Render(); }))));
 
         private UIElement AutoUninstallers()
         {
-            Func<string, string, string, bool, Tile> one = (key, name, note, logs) => new Tile(key, name + ", " + note,
-                Sides(Named(name, note), Say(VersionOf(Product.AndroidAuto), 17, Muted)), AutoLogs == logs ? Tile.Kind.Selected : Tile.Kind.Plain, () => { AutoLogs = logs; Render(); });
-            return Down(14, Down(10, one("autoLogs", T("Uninstaller"), T("copies the logs to the stick"), true), one("autoFull", T("Full uninstaller"), T("deletes the logs"), false)),
+            Func<string, string, string, bool, Tile> one = (key, name, note, logs) => new Tile(key, name + ", " + note + ", " + (AutoLogs == logs ? "on" : "off"),
+                Sides(Named(name, VersionOf(Product.AndroidAuto) + ", " + note), Apart(Choice(AutoLogs == logs))), Tile.Kind.Line, () => { AutoLogs = logs; Render(); });
+            return Group(T("Uninstaller"), Card(one("autoLogs", T("Uninstaller"), T("copies the logs to the stick"), true), one("autoFull", T("Full uninstaller"), T("deletes the logs"), false)),
                 Note(T("Both remove Android Auto, its settings and its certificate from the car.")));
         }
 
-        private UIElement StickRows()
+        private UIElement StickGroup()
         {
-            var text = Drive?.ToString() ?? T("No USB stick found");
             Tile list = null;
-            list = new Tile("stick", T("USB stick") + ", " + text, Sides(Say(text, 17, Drive == null ? Muted : Look.Text), Drives.Count > 1 ? Arrow() : null), Tile.Kind.Plain,
+            var name = Drive == null ? Named(T("No USB stick found"), T("Insert a USB stick"), Muted) : Named(Drive.Name, Drive.Letter + "  " + Drive.Kind);
+            list = new Tile("stick", T("USB stick") + ", " + (Drive?.ToString() ?? T("No USB stick found")), Sides(name, Drives.Count > 1 ? Apart(Arrow()) : null), Tile.Kind.Line,
                 Drives.Count > 1 ? () => Choose(list, Drives.Select(d => d.ToString()).ToArray(), Drives.IndexOf(Drive), i => { if (Drive != Drives[i]) EraseOk = false; Drive = Drives[i]; Render(); }) : (Action)null);
-            var refresh = Tile.Button("refresh", T("Refresh"), Tile.Kind.Plain, () => { FindDrives(); FindReleases(); });
+            var refresh = new Tile("refresh", T("Refresh"), Shape("M17,8 A7.5,7.5 0 1 0 15,14.5 M17.500,2 L17.500,8.500 L11,8.500", 19, 18, Look.Text, 2), Tile.Kind.Line, () => { FindDrives(); FindReleases(); })
+                { Width = 64, ToolTip = T("Refresh") };
+            list.RoundSide(true);
+            refresh.RoundSide(false);
+            var g = Sides(list, new Border { BorderBrush = Back, BorderThickness = new Thickness(1, 0, 0, 0), Child = refresh });
+            var box = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Child = g };
 
-            UIElement erase = null;
-            if (Drive != null && !Drive.Fat32)
-            {
-                var warning = T("The car needs FAT32. Erase everything on {0} and format it.", Drive.Letter);
-                erase = new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Sides(Say(warning, 16), Switch(EraseOk)), Tile.Kind.Danger, () => { EraseOk = !EraseOk; Render(); });
-            }
-            return Down(0, Group(T("USB stick"), Drive != null && Drive.Fat32 ? T("Your other files stay on it") : ""), Down(12, Pair(list, refresh, 170), erase));
+            if (Drive == null) return Group(T("USB stick"), box);
+            if (Drive.Fat32) return Group(T("USB stick"), box, Note(T("Your other files stay on it")));
+            var warning = T("The car needs FAT32. Erase everything on {0} and format it.", Drive.Letter);
+            return Group(T("USB stick"), box, new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Sides(Say(warning, 16, null, true), Apart(Switch(EraseOk))), Tile.Kind.Danger,
+                () => { EraseOk = !EraseOk; Render(); }, 64));
+        }
+
+        /// <summary>The apps that go on the stick, as a sentence.</summary>
+        private string AppNames()
+        {
+            if (Auto) return "Android Auto";
+            var names = new List<string> { "CFW" };
+            if (Monitor) names.Add("Live Monitor");
+            if (XDrive) names.Add("xDrive");
+            return names.Count == 1 ? names[0] : T("{0} and {1}", string.Join(", ", names.Take(names.Count - 1)), names.Last());
+        }
+
+        private string Removed() => AutoRemove ? T(AutoLogs ? "Android Auto and its settings" : "Android Auto, its settings and the logs")
+            : T(DeleteApps ? "CFW, the apps, their data and logs" : "CFW only, the apps and data stay");
+
+        /// <summary>Next to the button: what it is about to do.</summary>
+        private string What()
+        {
+            if (Now == Page.Uninstall) return T("It removes") + ": " + Removed();
+            return Drive == null ? AppNames() : T("{0} on {1}", AppNames(), Drive.Letter + " " + Drive.Name);
         }
 
         private static UIElement Arrow() => Shape("M0,0 L6,6 L12,0", 12, 7, Look.Text, 2);
@@ -465,11 +555,11 @@ namespace CicUsbSuite
         private void Choose(Tile under, string[] names, int selected, Action<int> pick)
         {
             var popup = new Popup { PlacementTarget = under, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
-            var rows = names.Select((name, i) => (UIElement)new Tile("choice" + i, name, Say(name), i == selected ? Tile.Kind.Selected : Tile.Kind.Plain, () => { popup.IsOpen = false; pick(i); })).ToArray();
+            var rows = names.Select((name, i) => (UIElement)new Tile("choice" + i, name, Say(name), i == selected ? Tile.Kind.PartOn : Tile.Kind.Line, () => { popup.IsOpen = false; pick(i); }, 48)).ToArray();
             var box = new Border
             {
-                Background = Back, BorderBrush = Look.Focus, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(6),
-                Width = under.ActualWidth, Child = Down(6, rows), LayoutTransform = new ScaleTransform(scale, scale)
+                Background = Back, BorderBrush = Look.Focus, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(6),
+                Width = under.ActualWidth, Child = Down(4, rows)
             };
             TextElement.SetFontFamily(box, Look.Font);
             box.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { popup.IsOpen = false; under.Focus(); e.Handled = true; } };
@@ -484,73 +574,73 @@ namespace CicUsbSuite
             var erase = Drive != null && !Drive.Fat32;
             var can = Drive != null && (!erase || EraseOk);
             var text = erase ? "Erase and make stick" : uninstall ? "Make uninstall stick" : "Make stick";
-            return Tile.Button("make", T(text), erase ? Tile.Kind.Danger : Tile.Kind.Selected, can ? () => Make(uninstall) : (Action)null, 52);
+            var button = Tile.Button("make", T(text), erase ? Tile.Kind.Danger : Tile.Kind.Main, can ? () => Make(uninstall) : (Action)null);
+            button.MinWidth = 240;
+            button.Margin = new Thickness(24, 0, 0, 0);
+            return button;
         }
 
         private FrameworkElement Working()
         {
             gauge = new Gauge { Value = Percent };
-            doing = Say(Doing, 21, null, true);
+            doing = Say(Doing, 22, null, true);
+            doing.TextAlignment = TextAlignment.Center;
             AutomationProperties.SetLiveSetting(doing, AutomationLiveSetting.Polite);
-            var top = new Grid { Margin = new Thickness(0, 18, 0, 38) };
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            top.ColumnDefinitions.Add(new ColumnDefinition());
-            top.Children.Add(new Viewbox { Width = 210, Height = 182, Child = gauge });
-            var words = Down(8, doing, Say(T("Leave the stick in until this is finished."), 15, Muted, true));
-            words.VerticalAlignment = VerticalAlignment.Center;
-            words.Margin = new Thickness(40, 0, 0, 0);
-            Grid.SetColumn(words, 1);
-            top.Children.Add(words);
+            var wait = Note(T("Leave the stick in until this is finished."));
+            wait.TextAlignment = TextAlignment.Center;
+            var left = Down(12, new Viewbox { Width = 300, Height = 261, Child = gauge }, doing, wait);
 
             var names = new[] { "Download the latest versions", "Check the downloads", "Copy to the stick", "Read back and compare" };
-            var rows = names.Select((name, i) => (UIElement)Row(Say(T(name), 17, i <= Step ? Look.Text : Muted),
-                Say(i < Step ? T("Done") : i == Step ? T("Working") : "", 17, i == Step ? Caption : Muted))).ToArray();
-            return Down(0, Head(T(Uninstalling ? "Making the uninstall stick" : "Making the stick"), T("Working...")), top, Down(10, rows));
+            var rows = names.Select((name, i) => (UIElement)Row(Say(T(name), 16, i <= Step ? Look.Text : Muted, true),
+                Say(i < Step ? T("Done") : i == Step ? T("Working") : "", 15, i == Step ? Caption : Muted), 64)).ToArray();
+            var right = Card(rows);
+            right.VerticalAlignment = VerticalAlignment.Center;
+            return Halves(left, right);
         }
 
         private FrameworkElement Ready()
         {
             string start = T("Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).");
             if (Uninstalling && AutoRemove)
-                return Down(0, Head(T("Uninstall stick ready"), T("You can take it out")), Group(T("It removes"), "", true),
-                    Row(Say(T(AutoLogs ? "Android Auto and its settings" : "Android Auto, its settings and the logs")), Say(T("Checked"), 17, Caption)),
-                    Group(T("In the car")), Steps(start, T(AutoLogs ? "Insert the stick. It first saves the logs to the stick, then removes Android Auto. There is no progress screen."
-                        : "Insert the stick. It removes Android Auto and deletes the logs. There is no progress screen."), T("Leave it in until the screen restarts by itself.")),
-                    Group(T("Good to know")), Note(T("Keep this stick apart from the install stick, so that you do not remove Android Auto by mistake.")));
+                return Finished(T("Uninstall stick ready"), T("It removes"), Removed(),
+                    new[] { start, T(AutoLogs ? "Insert the stick. It first saves the logs to the stick, then removes Android Auto. There is no progress screen."
+                        : "Insert the stick. It removes Android Auto and deletes the logs. There is no progress screen."), T("Leave it in until the screen restarts by itself.") },
+                    T("Keep this stick apart from the install stick, so that you do not remove Android Auto by mistake."));
             if (Uninstalling)
-                return Down(0, Head(T("Uninstall stick ready"), T("You can take it out")), Group(T("It removes"), "", true),
-                    Row(Say(T(DeleteApps ? "CFW, the apps, their data and logs" : "CFW only, the apps and data stay")), Say(T("Checked"), 17, Caption)),
-                    Group(T("In the car")), Steps(start, T("Insert the stick. It first saves the logs to the stick, then removes CFW."), T("Leave it in until the screen restarts by itself.")),
-                    Group(T("Good to know")), Note(T("Keep this stick apart from the install stick, so that you do not remove CFW by mistake.")));
+                return Finished(T("Uninstall stick ready"), T("It removes"), Removed(),
+                    new[] { start, T("Insert the stick. It first saves the logs to the stick, then removes CFW."), T("Leave it in until the screen restarts by itself.") },
+                    T("Keep this stick apart from the install stick, so that you do not remove CFW by mistake."));
 
             string insert = T("Insert the stick. A progress screen appears."), leave = T("Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.");
             if (Auto)
-                return Down(0, Head(T("Stick ready"), T("You can take it out")), Group(T("On the stick"), "", true), Row(Say("Android Auto"), Say(T("Checked"), 17, Caption)),
-                    Group(T("In the car")), Steps(start, insert, leave, T("Take the stick out and connect the phone with a cable. Open Multimedia > Android Auto and choose Connect.")),
-                    Group(T("Good to know")), Down(8, Note(T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding.")),
-                        Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."))));
-
-            var names = new List<string> { "CFW" };
-            if (Monitor) names.Add("Live Monitor");
-            if (XDrive) names.Add("xDrive");
-            var what = names.Count == 1 ? names[0] : T("{0} and {1}", string.Join(", ", names.Take(names.Count - 1)), names.Last());
-            return Down(0, Head(T("Stick ready"), T("You can take it out")), Group(T("On the stick"), "", true), Row(Say(what), Say(T("Checked"), 17, Caption)),
-                Group(T("In the car")), Steps(start, insert, leave, T("Open Settings > CFW to see your apps.")),
-                Group(T("Good to know")), Down(8, Note(T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding.")),
-                    XDrive ? Note(T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CFW.")) : null));
+                return Finished(T("Stick ready"), T("On the stick"), AppNames(),
+                    new[] { start, insert, leave, T("Take the stick out and connect the phone with a cable. Open Multimedia > Android Auto and choose Connect.") },
+                    T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
+                    T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."));
+            return Finished(T("Stick ready"), T("On the stick"), AppNames(),
+                new[] { start, insert, leave, T("Open Settings > CFW to see your apps.") },
+                T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
+                XDrive ? T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CFW.") : null);
         }
+
+        private static FrameworkElement Finished(string title, string group, string what, string[] steps, params string[] notes) => Halves(
+            Down(Between, Big(title), Group(group, Card(Row(Say(what, 16, null, true), Say(T("Checked"), 15, Caption)))),
+                Group(T("Good to know"), notes.Where(n => n != null).Select(n => (UIElement)Note(n)).ToArray())),
+            Group(T("In the car"), Steps(steps)));
 
         private FrameworkElement Failed()
         {
-            var message = Say(T(Problem), 17, null, true);
-            return Down(0, Head(T("Stick not finished"), ""), Group(T("What happened"), "", true),
-                new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = Danger, Background = DangerBack, Padding = new Thickness(18, 16, 18, 16), Child = message },
-                new Border { Margin = new Thickness(0, 18, 0, 0), Child = Down(10, Note(T("Do not use this stick in the car until it is finished.")), string.IsNullOrEmpty(Detail) ? null : Note(Detail)) });
+            var message = new Border { CornerRadius = new CornerRadius(8), Background = DangerBack, Padding = new Thickness(20, 18, 20, 18), Child = Say(T(Problem), 16, null, true) };
+            var page = Down(Between, Big(T("Stick not finished")), Group(T("What happened"), message,
+                Note(T("Do not use this stick in the car until it is finished.")), string.IsNullOrEmpty(Detail) ? null : Note(Detail)));
+            page.MaxWidth = 720;
+            page.HorizontalAlignment = HorizontalAlignment.Left;
+            return page;
         }
 
         private FrameworkElement About()
         {
-            var version = Updater.Current.ToString();
+            var version = T("Version") + " " + Updater.Current;
             string status = "", button = T("Check for updates");
             Action press = CheckForUpdate;
             if (Up == Update.Checking) { status = T("Checking..."); button = T("Checking..."); press = null; }
@@ -561,47 +651,46 @@ namespace CicUsbSuite
             var newer = Newer != null && (Up == Update.Loading || Up == Update.Restart);
             if (newer) version += "  >  " + Newer.Label;
 
+            var update = Tile.Button("update", button, Up == Update.Restart ? Tile.Kind.Main : Tile.Kind.Plain, press, 48);
+            var updates = new Border { MinHeight = RowHeight, Padding = new Thickness(20, 12, 12, 12), Child = Sides(Named(version, status, newer ? Caption : null), Apart(update)) };
+
             Tile language = null;
-            language = new Tile("language", T("Language") + ", " + Names[Index], Sides(Say(T("Language")), Across(14, Say(Names[Index], 17, Caption), Arrow())), Tile.Kind.Plain,
-                () => Choose(language, Names, Index, i => { Lang.Show(i); Save(); Render(); }));
+            language = new Tile("language", T("Language") + ", " + Names[Index], Sides(Say(Names[Index]), Apart(Arrow())), Tile.Kind.Line,
+                () => Choose(language, Names, Index, i => { Lang.Show(i); Save(); Render(); }), 60);
 
             const string me = "https://github.com/pyr097/", original = "https://github.com/josemalm32/";
-            var gap = "    ";
-            return Down(0, Head(T("About"), status),
-                Group(T("Updates"), "", true),
-                Down(10, Pair(Row(Say(T("Version")), Say(version, 17, newer ? Caption : Muted)), Tile.Button("update", button, Up == Update.Restart ? Tile.Kind.Selected : Tile.Kind.Plain, press), 270),
-                    Up == Update.Failed ? Note(T(Problem)) : null),
-                Group(T("Language")), language,
-                Group(T("Credits")),
-                Down(4,
-                    Credit(T("original projects"), new Inline[] { Link("josemalm32", original.TrimEnd('/')) }, Link("CFW", original + "cic-plugin-framework"), new Run(gap), Link("Live Monitor", original + "cic-live-monitor"),
-                        new Run(gap), Link("xDrive", original + "cic-xdrive"), new Run(gap), Link("BMW Diagnostics", original + "cic-bmw-diagnostics"), new Run(gap), Link("Android Auto", original + "bmw-cic-androidauto")),
-                    Credit(T("these versions and this app"), new Inline[] { Link("pyr097", me.TrimEnd('/')) }, Link("CFW", me + "cic-plugin-framework"), new Run(gap), Link("Live Monitor", me + "cic-live-monitor"),
-                        new Run(gap), Link("xDrive", me + "cic-xdrive"), new Run(gap), Link("Android Auto", me + "bmw-cic-androidauto"), new Run(gap), Link("USB Suite", me + Updater.Repo)),
-                    Credit(T("by Anthropic"), new Inline[] { Link("Claude", "https://claude.ai") }, new Run(T("Code, design and translations"))),
-                    Credit("", new Inline[] { Link("AdamOnDrive", "https://github.com/AdamOnDrive"), new Run(", "), Link("Pandza", "https://github.com/Pandza") }, new Run(T("Reviews of the original CFW"))),
-                    Credit("", new Inline[] { Link("dertechnikfrea", "https://github.com/dertechnikfrea"), new Run(", "), Link("fcischele", "https://github.com/fcischele"), new Run(", "), Link("mjoliver", "https://github.com/mjoliver"),
-                        new Run(", "), Link("wdijahah", "https://github.com/wdijahah") }, Link("Android Auto", me + "bmw-cic-androidauto/blob/main/CREDITS.md")),
-                    Credit("", new Inline[] { Link("LVGL", "https://lvgl.io"), new Run(", "), Link("Montserrat", "https://github.com/JulietaUla/Montserrat") }, new Run(T("Graphics library and font")))));
+            return Halves(
+                Down(Between, Group(T("Updates"), Card(updates), Up == Update.Failed ? Note(T(Problem)) : null), Group(T("Language"), Card(language)), License()),
+                Group(T("Credits"), Card(
+                    Credit(new Inline[] { Link("josemalm32", original.TrimEnd('/')) }, T("original projects"), Link("CFW", original + "cic-plugin-framework"), Link("Live Monitor", original + "cic-live-monitor"),
+                        Link("xDrive", original + "cic-xdrive"), Link("BMW Diagnostics", original + "cic-bmw-diagnostics"), Link("Android Auto", original + "bmw-cic-androidauto")),
+                    Credit(new Inline[] { Link("pyr097", me.TrimEnd('/')) }, T("these versions and this app"), Link("CFW", me + "cic-plugin-framework"), Link("Live Monitor", me + "cic-live-monitor"),
+                        Link("xDrive", me + "cic-xdrive"), Link("Android Auto", me + "bmw-cic-androidauto"), Link("USB Suite", me + Updater.Repo)),
+                    Credit(new Inline[] { Link("Claude", "https://claude.ai"), new Run(" " + T("by Anthropic")) }, T("Code, design and translations")),
+                    Credit(new Inline[] { Link("AdamOnDrive", "https://github.com/AdamOnDrive"), new Run(", "), Link("Pandza", "https://github.com/Pandza") }, T("Reviews of the original CFW")),
+                    Credit(new Inline[] { Link("dertechnikfrea", "https://github.com/dertechnikfrea"), new Run(", "), Link("fcischele", "https://github.com/fcischele"), new Run(", "), Link("mjoliver", "https://github.com/mjoliver"),
+                        new Run(", "), Link("wdijahah", "https://github.com/wdijahah") }, "", Link("Android Auto", me + "bmw-cic-androidauto/blob/main/CREDITS.md")),
+                    Credit(new Inline[] { Link("LVGL", "https://lvgl.io"), new Run(", "), Link("Montserrat", "https://github.com/JulietaUla/Montserrat") }, T("Graphics library and font")))),
+                1.3);
         }
 
-        private static UIElement Credit(string note, Inline[] who, params Inline[] what)
+        /// <summary>Who, and under it for what, with the links to it.</summary>
+        private static UIElement Credit(Inline[] who, string note, params Hyperlink[] links)
         {
-            var name = Links(17, who);
-            var left = note == "" ? (UIElement)name : Across(10, name, new Border { Child = Say(note, 14, Muted), Padding = new Thickness(0, 2, 0, 0) });
-            var row = Row(left, Links(15, what));
-            row.Height = 38;
-            return row;
+            var under = new List<Inline>();
+            if (note != "") under.Add(new Run(note.Substring(0, 1).ToUpper() + note.Substring(1) + (links.Length > 0 ? ": " : "")));
+            for (var i = 0; i < links.Length; i++)
+            {
+                if (i > 0) under.Add(new Run(", "));
+                under.Add(links[i]);
+            }
+            return new Border { Padding = new Thickness(20, 10, 20, 10), Child = Down(2, Links(16, who), Links(14, under.ToArray())) };
         }
 
         private static FrameworkElement License()
         {
             var parts = T("Free for noncommercial use under the {0}. Plugins: Copyright (c) 2026 josemalm32. Not made or approved by BMW. BMW is a trademark of BMW AG.").Split(new[] { "{0}" }, StringSplitOptions.None);
             var t = Links(13, new Run(parts[0]), Link("PolyForm Noncommercial License 1.0.0", "https://polyformproject.org/licenses/noncommercial/1.0.0/"), new Run(parts[1]));
-            t.TextWrapping = TextWrapping.Wrap;
-            t.TextTrimming = TextTrimming.None;
-            t.LineHeight = 19;
-            t.Margin = new Thickness(2, 0, 2, 0);
             return t;
         }
     }

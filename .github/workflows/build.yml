@@ -48,6 +48,16 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\
 
+      - name: TEMP pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          cd pictures && ls | wc -l
+          magick montage $(ls en-*.png | grep -v -E '900|1720') -tile 3x -geometry 746x+8+8 -quality 82 a.jpg
+          magick montage en-*-900.png en-install-1720.png en-about-1720.png -tile 4x -geometry 600x+8+8 -quality 80 b.jpg
+          magick montage $(for l in de fr ru; do echo $l-install.png $l-uninstall.png $l-uninstall-auto.png $l-ready.png $l-about.png $l-erase.png; done) -tile 3x -geometry 746x+8+8 -quality 80 c.jpg
+          for f in a.jpg b.jpg c.jpg; do echo "@@$f"; base64 -w 4000 $f; echo "@@end"; done
+
       - name: The exe starts on its own
         shell: pwsh
         run: |

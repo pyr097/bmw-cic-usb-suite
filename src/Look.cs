@@ -13,14 +13,15 @@ namespace CicUsbSuite
     /// <summary>Colours, font and parts of the CFW, Live Monitor and xDrive screens.</summary>
     internal static class Look
     {
-        public static readonly Brush Back = Hex("#071119"), Panel = Hex("#0e2233"), Edge = Hex("#1d4a66"), Select = Hex("#14384f"), Focus = Hex("#7fd4ff"),
+        public static readonly Brush Back = Hex("#071119"), Panel = Hex("#0c1d2b"), Edge = Hex("#1d4a66"), Select = Hex("#14384f"), Focus = Hex("#7fd4ff"),
             Hot = Hex("#ff2a2a"), Caption = Hex("#5fc8f5"), Text = Hex("#eafaff"), Muted = Hex("#8fb4c8"), Danger = Hex("#ff6a5c"), DangerBack = Hex("#2a1416"),
-            Over = Hex("#122c41"), Line = Hex("#102a3c");
+            Over = Hex("#122c41"), Line = Hex("#102a3c"), Foot = Hex("#0a1721"), Good = Hex("#58d68d");
 
         public static readonly FontFamily Font =
             new FontFamily(new Uri("pack://application:,,,/BMW-CIC-USB-Suite;component/fonts/"), "./#Montserrat Medium");
 
-        public const double RowHeight = 48;
+        /// <summary>The same distances on every page: the edge of the window, between groups, between a title and its panel.</summary>
+        public const double Edge_ = 40, Between = 36, Under = 14, RowHeight = 72, ButtonHeight = 52;
 
         public static Brush Hex(string colour)
         {
@@ -29,7 +30,7 @@ namespace CicUsbSuite
             return b;
         }
 
-        public static TextBlock Say(string text, double size = 17, Brush colour = null, bool wrap = false) => new TextBlock
+        public static TextBlock Say(string text, double size = 16, Brush colour = null, bool wrap = false) => new TextBlock
         {
             Text = text, FontSize = size, Foreground = colour ?? Text, VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap, TextTrimming = wrap ? TextTrimming.None : TextTrimming.CharacterEllipsis
@@ -62,45 +63,52 @@ namespace CicUsbSuite
             return s;
         }
 
-        /// <summary>Two parts side by side. Width 0 shares the space equally.</summary>
-        public static Grid Pair(UIElement left, UIElement right, double rightWidth = 0)
+        /// <summary>The two halves of a page. The right one is as wide as the left one, times the given share.</summary>
+        public static Grid Halves(UIElement left, UIElement right, double share = 1)
         {
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = rightWidth > 0 ? new GridLength(rightWidth) : new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(share, GridUnitType.Star) });
             g.Children.Add(left);
             Grid.SetColumn(right, 2);
             g.Children.Add(right);
             return g;
         }
 
-        public static UIElement Head(string title, string status)
+        /// <summary>A title and what belongs to it.</summary>
+        public static UIElement Group(string title, params UIElement[] parts)
         {
-            var g = Sides(Say(title, 21, Caption), Say(status, 15));
-            g.Height = 44;
-            return g;
+            var all = new List<UIElement> { Say(title, 15, Caption, true) };
+            all.AddRange(parts);
+            return Down(Under, all.ToArray());
         }
 
-        public static UIElement Group(string title, string hint = "", bool first = false)
+        /// <summary>One panel with a thin line between its rows.</summary>
+        public static Border Card(params UIElement[] rows)
         {
-            var g = Sides(Spaced(title, 14, Caption), Say(hint, 14, Muted));
-            g.Margin = new Thickness(2, first ? 8 : 30, 2, 12);
-            return g;
+            var s = new StackPanel();
+            for (var i = 0; i < rows.Length; i++)
+            {
+                if (rows[i] is Tile tile) tile.Round(i == 0, i == rows.Length - 1);
+                s.Children.Add(i == 0 ? rows[i] : new Border { BorderBrush = Back, BorderThickness = new Thickness(0, 1, 0, 0), Child = rows[i] });
+            }
+            return new Border { Background = Panel, CornerRadius = new CornerRadius(8), Child = s };
         }
 
-        /// <summary>Capitals with a little space between the letters, as in the car.</summary>
-        public static TextBlock Spaced(string text, double size, Brush colour) =>
-            Say(string.Join("\u200A", text.ToUpper(CultureInfo.InvariantCulture).ToCharArray()), size, colour);
+        public static Border Row(UIElement left, UIElement right = null, double height = RowHeight) =>
+            new Border { MinHeight = height, Padding = new Thickness(20, 12, 20, 12), Child = Sides(left, Apart(right)) };
 
-        public static Border Row(UIElement left, UIElement right, bool dim = false) => new Border
+        /// <summary>A name with a smaller line under it.</summary>
+        public static UIElement Named(string name, string note, Brush colour = null)
         {
-            Height = RowHeight, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = Edge, Background = Panel,
-            Padding = new Thickness(18, 0, 16, 0), Child = Sides(left, right)
-        };
+            var s = Down(4, Say(name, 16, colour, true), string.IsNullOrEmpty(note) ? null : Say(note, 14, Muted, true));
+            s.VerticalAlignment = VerticalAlignment.Center;
+            return s;
+        }
 
-        public static UIElement Named(string name, string note) =>
-            string.IsNullOrEmpty(note) ? (UIElement)Say(name) : Across(10, Say(name), new Border { Child = Say(note, 14, Muted), Padding = new Thickness(0, 2, 0, 0) });
+        /// <summary>Keeps the right side of a row away from the left side.</summary>
+        public static UIElement Apart(UIElement right) => right == null ? null : new Border { Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = right };
 
         public static UIElement Switch(bool on) => new Border
         {
@@ -112,31 +120,63 @@ namespace CicUsbSuite
             }
         };
 
+        /// <summary>One of several: only one is on.</summary>
+        public static UIElement Choice(bool on) => new Border
+        {
+            Width = 22, Height = 22, CornerRadius = new CornerRadius(11), BorderBrush = on ? Hot : Muted, BorderThickness = new Thickness(on ? 7 : 2), VerticalAlignment = VerticalAlignment.Center
+        };
+
         public static UIElement Steps(params string[] lines)
         {
-            var s = new StackPanel();
+            var rows = new UIElement[lines.Length];
             for (var i = 0; i < lines.Length; i++)
             {
-                var g = new Grid { Margin = new Thickness(14, 13, 8, 13) };
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
+                var g = new Grid { Margin = new Thickness(20, 16, 20, 16) };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
                 g.ColumnDefinitions.Add(new ColumnDefinition());
                 var n = Say((i + 1).ToString(), 16, Caption);
                 n.VerticalAlignment = VerticalAlignment.Top;
                 g.Children.Add(n);
                 var t = Say(lines[i], 16, null, true);
+                t.LineHeight = 23;
                 Grid.SetColumn(t, 1);
                 g.Children.Add(t);
-                s.Children.Add(new Border { BorderBrush = Line, BorderThickness = new Thickness(0, 0, 0, 1), Child = g });
+                rows[i] = g;
             }
-            return s;
+            return Card(rows);
         }
 
         public static UIElement Note(string text)
         {
-            var t = Say(text, 15, Muted, true);
-            t.Margin = new Thickness(18, 0, 18, 0);
+            var t = Say(text, 14, Muted, true);
+            t.LineHeight = 21;
             return t;
         }
+
+        /// <summary>The space of a page: the same edge everywhere, and in the middle of a very wide window.</summary>
+        public static Border Space(UIElement content, double above, double below) =>
+            new Border { MaxWidth = 1280, Padding = new Thickness(Edge_, above, Edge_, below), Child = content };
+
+        /// <summary>A page that scrolls when the window is low, with a thin bar in the colours of the app.</summary>
+        public static ScrollViewer Scroll(UIElement content)
+        {
+            var v = new ScrollViewer
+            {
+                Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Focusable = false, PanningMode = PanningMode.VerticalOnly
+            };
+            v.Resources.Add(typeof(System.Windows.Controls.Primitives.ScrollBar), BarStyle);
+            return v;
+        }
+
+        private static readonly Style BarStyle = (Style)System.Windows.Markup.XamlReader.Parse(
+            "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>" +
+            "<Setter Property='Width' Value='12'/><Setter Property='MinWidth' Value='12'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ScrollBar'>" +
+            "<Grid Background='Transparent'><Track x:Name='PART_Track' IsDirectionReversed='True'>" +
+            "<Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton>" +
+            "<Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>" +
+            "<Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Border Background='Transparent'><Border Background='#1d4a66' CornerRadius='3' Margin='3,4'/></Border>" +
+            "</ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter></Style>");
 
         public static Hyperlink Link(string text, string address)
         {
@@ -149,7 +189,8 @@ namespace CicUsbSuite
 
         public static TextBlock Links(double size, params Inline[] parts)
         {
-            var t = Say("", size, Muted);
+            var t = Say("", size, Muted, true);
+            t.LineHeight = size * 1.5;
             t.Inlines.Clear();
             t.Inlines.AddRange(parts);
             return t;
@@ -165,7 +206,8 @@ namespace CicUsbSuite
     /// <summary>A row or button that can be pressed, drawn like the ones in the car.</summary>
     internal sealed class Tile : Button
     {
-        public enum Kind { Plain, Selected, Danger, Tab, TabOpen }
+        /// <summary>Line: a row of a panel. Part and PartOn: one of two halves. Main: the button of the page.</summary>
+        public enum Kind { Line, Part, PartOn, Plain, Main, Danger, Tab, TabOpen, Corner }
 
         private static readonly ControlTemplate Bare = new ControlTemplate(typeof(Tile)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) };
 
@@ -184,40 +226,46 @@ namespace CicUsbSuite
             IsEnabled = press != null;
             Cursor = press != null ? System.Windows.Input.Cursors.Hand : null;
 
-            var tab = kind == Kind.Tab || kind == Kind.TabOpen;
-            var on = kind == Kind.Selected || kind == Kind.TabOpen;
-            fill = kind == Kind.Tab ? Brushes.Transparent : kind == Kind.Danger ? Look.DangerBack : on ? Look.Select : Look.Panel;
-            edge = kind == Kind.Tab ? Brushes.Transparent : kind == Kind.Selected ? Look.Focus : Look.Edge;
+            var on = kind == Kind.PartOn || kind == Kind.Main;
+            fill = kind == Kind.Danger ? Look.DangerBack : on || kind == Kind.Plain ? Look.Select : Brushes.Transparent;
+            edge = on ? Look.Focus : Brushes.Transparent;
 
             var inner = new Grid();
-            if (kind == Kind.Selected)
-                inner.Children.Add(new Border { Width = 5, Background = Look.Hot, CornerRadius = new CornerRadius(3, 0, 0, 3), HorizontalAlignment = HorizontalAlignment.Left });
             if (kind == Kind.TabOpen)
                 inner.Children.Add(new Border { Height = 3, Background = Look.Hot, VerticalAlignment = VerticalAlignment.Bottom });
-            inner.Children.Add(new Border { Padding = new Thickness(18, 0, 16, 0), Child = content });
+            var side = kind == Kind.Tab || kind == Kind.TabOpen || kind == Kind.Corner ? 0 : 19;
+            inner.Children.Add(new Border { Padding = new Thickness(side, kind == Kind.Line || kind == Kind.Danger ? 11 : 0, side, kind == Kind.Line || kind == Kind.Danger ? 11 : 0), Child = content });
             box = new Border
             {
-                Height = height, Background = fill, BorderBrush = edge, BorderThickness = new Thickness(1),
-                CornerRadius = tab ? new CornerRadius(4, 4, 0, 0) : new CornerRadius(4), Child = inner
+                MinHeight = height, Background = fill, BorderBrush = edge, BorderThickness = new Thickness(kind == Kind.Tab || kind == Kind.TabOpen || kind == Kind.Corner ? 0 : 1),
+                CornerRadius = new CornerRadius(kind == Kind.Line || kind == Kind.Corner ? 0 : kind == Kind.Danger ? 8 : 6), Child = inner
             };
             Content = box;
             if (press != null) Click += (s, e) => press();
         }
 
-        public static Tile Button(string key, string text, Kind kind, Action press, double height = Look.RowHeight)
+        /// <summary>The first and the last row follow the corners of their panel.</summary>
+        public void Round(bool top, bool bottom) => box.CornerRadius = new CornerRadius(top ? 8 : 0, top ? 8 : 0, bottom ? 8 : 0, bottom ? 8 : 0);
+        public void RoundSide(bool left) => box.CornerRadius = left ? new CornerRadius(8, 0, 0, 8) : new CornerRadius(0, 8, 8, 0);
+
+        public static Tile Button(string key, string text, Kind kind, Action press, double height = Look.ButtonHeight)
         {
-            var colour = press == null ? Look.Muted : kind == Kind.Danger ? Look.Danger : Look.Text;
-            var label = Look.Say(text, 17, colour);
+            var colour = press == null || kind == Kind.Part ? Look.Muted : kind == Kind.Danger ? Look.Danger : Look.Text;
+            var label = Look.Say(text, 16, colour);
             label.HorizontalAlignment = HorizontalAlignment.Center;
-            return new Tile(key, text, label, press == null && kind == Kind.Selected ? Kind.Plain : kind, press, height);
+            var tile = new Tile(key, text, label, press == null && kind == Kind.Main ? Kind.Plain : kind, press, height);
+            if (kind == Kind.Danger) tile.box.CornerRadius = new CornerRadius(6);
+            return tile;
         }
 
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
         {
             base.OnPropertyChanged(e);
             if (box == null || !(e.Property == IsMouseOverProperty || e.Property == IsKeyboardFocusedProperty)) return;
-            box.Background = IsMouseOver && (fill == Look.Panel || fill == Brushes.Transparent) ? Look.Over : fill;
+            box.Background = IsMouseOver && fill == Brushes.Transparent && box.BorderThickness.Left > 0 ? Look.Over : fill;
             box.BorderBrush = IsKeyboardFocused ? Look.Focus : edge;
+            // Tabs have no border of their own: the focus shows as a line under them.
+            if (box.BorderThickness.Left == 0) box.Background = IsKeyboardFocused || (IsMouseOver && box.MinHeight <= 40) ? Look.Over : fill;
         }
     }
 

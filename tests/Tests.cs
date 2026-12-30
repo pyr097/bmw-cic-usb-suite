@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -31,6 +32,7 @@ namespace CicUsbSuite.Tests
             Run("writing keeps other files", Writing);
             Run("replacing the exe", Replacing);
             if (args.Length > 0) Run("pages", () => Pages(args[0]));
+            if (args.Length > 0) Run("resizing the window", Resizing);
             if (args.Length > 1) Run("real releases on a FAT32 drive", () => Real(args[1]));
             if (args.Length > 2) Run("formatting", () => Formatting(args[2]));
             Console.WriteLine(failed == 0 ? "ALL PASSED" : failed + " FAILED");
@@ -269,24 +271,28 @@ namespace CicUsbSuite.Tests
                 Action<string, Action<MainWindow>> shot = (name, set) =>
                 {
                     var w = new MainWindow { Drive = stick, Drives = { stick, other } };
-                    w.Releases[Product.Cfw.Repo] = release("v.0.12.4r1", "v.0.12.4 Release 1");
-                    w.Releases[Product.Monitor.Repo] = release("v.0.9.5r1", "v.0.9.5 Release 1");
-                    w.Releases[Product.XDrive.Repo] = release("v.0.8.3r1", "v.0.8.3 Release 1");
+                    w.Releases[Product.Cfw.Repo] = release("v.0.12.4r2", "v.0.12.4 Release 2");
+                    w.Releases[Product.Monitor.Repo] = release("v.0.9.5r4", "v.0.9.5 Release 4");
+                    w.Releases[Product.XDrive.Repo] = release("v.0.8.5r1", "v.0.8.5 Release 1");
                     w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8", "v.1.1.4rc8 Initial Release");
                     set(w);
                     w.Render();
-                    ((Viewbox)w.Content).Child = null;
+                    w.Content = null;
                     var s = w.Surface;
                     var host = new Border { Child = s }; // WPF lays out nothing that has no parent any more
-                    host.Measure(new Size(MainWindow.W, MainWindow.H));
-                    host.Arrange(new Rect(0, 0, MainWindow.W, MainWindow.H));
-                    s.UpdateLayout();
-                    var id = Lang.Codes[l] + "-" + name;
-                    Look_(w, id, problems);
-                    var bitmap = new RenderTargetBitmap((int)MainWindow.W, (int)MainWindow.H, 96, 96, PixelFormats.Pbgra32);
-                    bitmap.Render(s);
-                    var png = new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } };
-                    using (var f = File.Create(Path.Combine(folder, id + ".png"))) png.Save(f);
+                    foreach (var size in new[] { new Size(MainWindow.W, MainWindow.H), new Size(MainWindow.SmallestW, MainWindow.SmallestH), new Size(1720, 940) })
+                    {
+                        host.Measure(size);
+                        host.Arrange(new Rect(size));
+                        s.UpdateLayout();
+                        var id = Lang.Codes[l] + "-" + name + (size.Width == MainWindow.W ? "" : "-" + size.Width);
+                        Look_(w, id, size.Width == MainWindow.W && (w.Now == Page.Install || w.Now == Page.Uninstall || w.Now == Page.Working || w.Now == Page.Language), problems);
+                        if (l > 0 && size.Width != MainWindow.W) continue;
+                        var bitmap = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
+                        bitmap.Render(s);
+                        var png = new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } };
+                        using (var f = File.Create(Path.Combine(folder, id + ".png"))) png.Save(f);
+                    }
                 };
                 shot("language", w => w.Now = Page.Language);
                 shot("install", w => w.Now = Page.Install);
@@ -313,14 +319,56 @@ namespace CicUsbSuite.Tests
             Check(problems.Count == 0, "cut off:\n" + string.Join("\n", problems));
         }
 
-        private static void Look_(MainWindow w, string id, List<string> problems)
+        // ---- The real window: Windows moves, resizes and maximizes it, although the app draws the title bar ----------
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Box box);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+        [StructLayout(LayoutKind.Sequential)] private struct Box { public int Left, Top, Right, Bottom; public override string ToString() => $"{Left},{Top} {Right - Left}x{Bottom - Top}"; }
+
+        private static void Resizing()
         {
-            var body = w.Body;
-            var room = ((FrameworkElement)body.Parent).ActualHeight;
-            foreach (FrameworkElement part in ((DockPanel)body.Parent).Children) if (part != body) room -= part.ActualHeight + 16;
-            body.Measure(new Size(body.ActualWidth, double.PositiveInfinity));
-            if (body.DesiredSize.Height > room) problems.Add($"{id}: page {body.DesiredSize.Height:0} high, room for {room:0}");
-            w.Surface.UpdateLayout();
+            Lang.Show(0);
+            var w = new MainWindow { Now = Page.Install };
+            Action settle = () => { for (var i = 0; i < 20; i++) { w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle); Thread.Sleep(10); } };
+            w.Show();
+            settle();
+            var window = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            Func<Box> box = () => { GetWindowRect(window, out var b); return b; };
+            Func<int, int, int> hit = (x, y) => (int)SendMessage(window, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xffff)));
+            var start = box();
+            Console.WriteLine("        starts at " + start + ", work area " + SystemParameters.WorkArea);
+            Check(hit(start.Right - 2, (start.Top + start.Bottom) / 2) == 11, "right edge: " + hit(start.Right - 2, (start.Top + start.Bottom) / 2));
+            Check(hit((start.Left + start.Right) / 2, start.Bottom - 2) == 15, "bottom edge");
+            Check(hit(start.Right - 2, start.Bottom - 2) == 17, "corner");
+            Check(hit(start.Left + 300, start.Top + 20) == 2, "title bar");
+            foreach (var x in new[] { 24, 72, 120 }) Check(hit(start.Right - x, start.Top + 20) == 1, "button in the title bar");
+            Check(hit(start.Left + 300, start.Top + 300) == 1, "page");
+
+            SetWindowPos(window, IntPtr.Zero, 0, 0, 300, 200, 0x16);
+            settle();
+            var small = box();
+            Console.WriteLine("        smallest " + small);
+            Check(Math.Abs(small.Right - small.Left - w.MinWidth) <= 1 && Math.Abs(small.Bottom - small.Top - w.MinHeight) <= 1, "smallest size: " + small);
+            Check(Math.Abs(w.Surface.ActualWidth - w.MinWidth) <= 1, "the page is " + w.Surface.ActualWidth + " wide");
+
+            w.WindowState = WindowState.Maximized;
+            settle();
+            var large = box();
+            var area = SystemParameters.WorkArea;
+            Console.WriteLine("        maximized " + large);
+            Check(large.Left == (int)area.Left && large.Top == (int)area.Top && Math.Abs(large.Right - area.Right) <= 1 && Math.Abs(large.Bottom - area.Bottom) <= 1, "maximized: " + large);
+            Check(Math.Abs(w.Surface.ActualWidth - area.Width) <= 1 && Math.Abs(w.Surface.ActualHeight - area.Height) <= 1, "maximized page: " + w.Surface.ActualWidth + " x " + w.Surface.ActualHeight);
+            w.WindowState = WindowState.Normal;
+            settle();
+            Check(box().ToString() == small.ToString(), "restored: " + box());
+            w.Close();
+        }
+
+        /// <param name="whole">The page has to fit without scrolling.</param>
+        private static void Look_(MainWindow w, string id, bool whole, List<string> problems)
+        {
+            if (whole && w.Pages.ScrollableHeight > 0) problems.Add($"{id}: page is {w.Pages.ScrollableHeight:0} too high");
             foreach (var t in MainWindow.Find<TextBlock>(w.Surface))
             {
                 if (t.TextWrapping != TextWrapping.NoWrap) continue;
