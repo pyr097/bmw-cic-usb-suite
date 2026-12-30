@@ -72,7 +72,7 @@ namespace CicUsbSuite
         {
             get
             {
-                try { return new[] { "CFWLOGS", "CFWBACKUP", "AALOGS" }.Any(name => Directory.Exists(Path.Combine(Root, name))); }
+                try { return new[] { "CFWLOGS", "CFWBACKUP", "AALOGS", "CPLOGS" }.Any(name => Directory.Exists(Path.Combine(Root, name))); }
                 catch (IOException) { return false; }
             }
         }

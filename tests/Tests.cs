@@ -126,6 +126,8 @@ namespace CicUsbSuite.Tests
             Throws("The download is damaged. Try again.", () => Stick.Plan(new[] { With(Product.XDrive, Zip(t, "b.zip", "plugins/cic-xdrive/plugin.ini", "plugins/cic-xdrive/../../evil")) }));
             File.WriteAllText(Path.Combine(t, "c.zip"), "no zip");
             Throws("The download is damaged. Try again.", () => Stick.Plan(new[] { With(Product.XDrive, Path.Combine(t, "c.zip")) }));
+            var car = Zip(t, "d.zip", "copie_scr.sh", "VERSION", "INSTMENU/instmenu", "INSTMENU/cpl.sh", "CPL/CPPlugin.so", "CPL/libcicplay.so", "CPLSET/name.txt", "MFI/x", "LICENSE", "AAP/AAPlugin.so", "other.txt");
+            Check(Product.CarPlay.File.IsMatch("cic_install-2026.12.16.zip") && Stick.Plan(new[] { With(Product.CarPlay, car) }).Count == 9, "CarPlay stick");
             Directory.Delete(t, true);
         }
 
@@ -293,6 +295,7 @@ namespace CicUsbSuite.Tests
                     w.Releases[Product.Monitor.Repo] = release("v.0.9.5r4", "v.0.9.5 Release 4");
                     w.Releases[Product.XDrive.Repo] = release("v.0.8.5r1", "v.0.8.5 Release 1");
                     w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8", "v.1.1.4rc8 Initial Release");
+                    w.Releases[Product.CarPlay.Repo] = release("v.1.0.0r1", "v.1.0.0 Release 1");
                     set(w);
                     w.Render();
                     w.Content = null;
@@ -317,11 +320,16 @@ namespace CicUsbSuite.Tests
                 shot("install-none", w => { w.Now = Page.Install; w.Drive = null; w.Drives.Clear(); w.Releases.Clear(); w.Unreachable = true; w.XDrive = false; });
                 shot("erase", w => { w.Now = Page.Install; w.Drive = other; w.EraseOk = true; });
                 shot("uninstall", w => w.Now = Page.Uninstall);
-                shot("install-auto", w => { w.Now = Page.Install; w.Auto = true; w.Drive = other; });
-                shot("uninstall-auto", w => { w.Now = Page.Uninstall; w.AutoRemove = true; w.Drive = other; });
-                shot("ready-auto", w => { w.Now = Page.Ready; w.Auto = true; });
-                shot("removed-auto", w => { w.Now = Page.Ready; w.Uninstalling = w.AutoRemove = true; });
-                shot("removed-auto-full", w => { w.Now = Page.Ready; w.Uninstalling = w.AutoRemove = true; w.AutoLogs = false; });
+                shot("install-auto", w => { w.Now = Page.Install; w.Adding = Project.AndroidAuto; w.Drive = other; });
+                shot("uninstall-auto", w => { w.Now = Page.Uninstall; w.Removing = Project.AndroidAuto; w.Drive = other; });
+                shot("ready-auto", w => { w.Now = Page.Ready; w.Adding = Project.AndroidAuto; });
+                shot("removed-auto", w => { w.Now = Page.Ready; w.Uninstalling = true; w.Removing = Project.AndroidAuto; });
+                shot("removed-auto-full", w => { w.Now = Page.Ready; w.Uninstalling = true; w.Removing = Project.AndroidAuto; w.AutoLogs = false; });
+                shot("install-carplay", w => { w.Now = Page.Install; w.CarPlay = true; w.Adding = Project.CarPlay; });
+                shot("install-cfw-of-three", w => { w.Now = Page.Install; w.CarPlay = true; });
+                shot("uninstall-carplay", w => { w.Now = Page.Uninstall; w.CarPlay = true; w.Removing = Project.CarPlay; });
+                shot("ready-carplay", w => { w.Now = Page.Ready; w.CarPlay = true; w.Adding = Project.CarPlay; });
+                shot("removed-carplay", w => { w.Now = Page.Ready; w.CarPlay = w.Uninstalling = true; w.Removing = Project.CarPlay; });
                 shot("uninstall-erase", w => { w.Now = Page.Uninstall; w.Drive = other; });
                 shot("working", w => { w.Now = Page.Working; w.Step = 2; w.Percent = 62; w.Doing = Lang.T("Copying {0}", "Live Monitor"); });
                 shot("working-remove", w => { w.Now = Page.Working; w.Uninstalling = true; w.Step = 3; w.Percent = 88; w.Doing = Lang.T("Comparing with the originals"); });

@@ -66,7 +66,19 @@ namespace CicUsbSuite
             Name = "Android Auto", Repo = "bmw-cic-androidauto", File = Zip(@"^AAPlugin-Full-Uninstaller-.*\.zip$"),
             Paths = new[] { "copie_scr.sh", "AAPUNINST/" }, Needs = new[] { "copie_scr.sh", "AAPUNINST/README.txt" }
         };
+
+        /// <summary>One stick installs, updates and removes CarPlay: the user chooses in a menu on the screen of the car.
+        /// Without the name of its repository the app does not show CarPlay at all. The names of the files are those of the original project.</summary>
+        public static readonly Product CarPlay = new Product
+        {
+            Name = "CarPlay", Repo = "", File = Zip(@"^cic_install-\d.*\.zip$"),
+            Paths = new[] { "copie_scr.sh", "VERSION", "INSTMENU/", "CPL/", "CPLSET/", "ICONS/", "MFI/", "LICENSE*", "NOTICE*", "AAPLUGIN-*", "LICENCE.*" },
+            Needs = new[] { "copie_scr.sh", "INSTMENU/instmenu", "INSTMENU/cpl.sh", "CPL/CPPlugin.so", "CPL/libcicplay.so" }
+        };
     }
+
+    /// <summary>What a stick is for. Never two at once: the car runs only one installer.</summary>
+    internal enum Project { Cfw, AndroidAuto, CarPlay }
 
     /// <summary>Puts the releases on a stick. Everything else on the stick is left alone.</summary>
     internal static class Stick
@@ -219,7 +231,7 @@ namespace CicUsbSuite
                     foreach (var file in Directory.EnumerateFiles(Full(root, name), "*", SearchOption.AllDirectories)) yield return file;
         }
 
-        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive", "AAP", "AAPUNINST" };
+        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive", "AAP", "AAPUNINST", "INSTMENU", "CPL", "CPLSET", "ICONS", "MFI" };
 
         private static void Clear(string root)
         {
