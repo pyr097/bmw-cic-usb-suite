@@ -2,6 +2,16 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.3.0
+
+- **Wider window that you can resize**: drag the edges, maximize it, or snap it to a side of the screen. It opens at 1120 x 680 (before: 880 x 800,
+  fixed). The smallest size is 900 x 600.
+- **Cleaner pages**: the project and the stick are on the left, the apps on the right, with the same spaces everywhere. The apps are in one panel,
+  with the version under the name.
+- The main button is always at the bottom right. Next to it you see what goes on which stick, or what it removes.
+- The text keeps its size when the window changes. On a small screen the page scrolls instead of getting smaller.
+- What the app does with the stick is the same.
+
 ## 1.2.0
 
 - **Android Auto**: choose it under **Project** to make its install stick, always with the latest release.

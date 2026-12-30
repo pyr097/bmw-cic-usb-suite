@@ -19,6 +19,7 @@ One file for Windows 10 and 11. Download it and open it.
 - **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.
 - **Your other files stay**, and so do the logs and backups of CFW.
 - **Updates itself** with one press.
+- **A window that you can resize**: drag its edges, maximize it or snap it to a side of the screen.
 - A stick holds CFW **or** Android Auto, never both, because the car runs one installer per stick.
 - English, Spanish, German, French, Italian, Dutch, Portuguese, Polish and Russian.
 
@@ -27,7 +28,7 @@ One file for Windows 10 and 11. Download it and open it.
 1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
 2. Choose **CFW and plugins** or **Android Auto**. With CFW, turn **Live Monitor** and **xDrive** on or off.
 3. Insert a USB stick and choose it.
-4. Press **Make stick** and wait until it says that the stick is ready.
+4. Press **Make stick** at the bottom right, next to what goes on which stick, and wait until it says that the stick is ready.
 5. Follow the steps for the car on the last page.
 
 | Making the stick | Ready for the car |
@@ -39,6 +40,10 @@ One file for Windows 10 and 11. Download it and open it.
 | ![Make an Android Auto stick](docs/images/android-auto.png) | ![Choose an Android Auto uninstaller](docs/images/android-auto-uninstall.png) |
 | **Nine languages** | **In Russian** |
 | ![Choice of the language](docs/images/languages.png) | ![Make a stick, in Russian](docs/images/russian.png) |
+
+The smallest size of the window, 900 x 600. On a smaller screen the page scrolls:
+
+![Make a stick in the smallest window](docs/images/small.png)
 
 *The pictures are drawn by the app itself, with a sample stick.*
 
@@ -63,7 +68,7 @@ The apps do not offer the same on every car. They hide what a car does not have,
 | --- | --- |
 | [**CFW**](https://github.com/pyr097/cic-plugin-framework) | CIC HIGH with `REMOTE_HMI` active: see [the requirements](https://github.com/pyr097/cic-plugin-framework/blob/main/docs/user/install.md#requirements) |
 | [**Live Monitor**](https://github.com/pyr097/cic-live-monitor) | 85 engine control units, not all with the same values: see [what works on which engine](https://github.com/pyr097/cic-live-monitor#what-works-on-which-engine) |
-| [**xDrive**](https://github.com/pyr097/cic-xdrive) | only cars with xDrive, and switching only with some controllers, **not on F10 / F11**: see [which cars can do what](https://github.com/pyr097/cic-xdrive#which-cars-can-do-what) |
+| [**xDrive**](https://github.com/pyr097/cic-xdrive) | only cars with xDrive, and switching only with some controllers. On X1 E84 and X5 E70 40d only as a workshop function, never on public roads: see [which cars can do what](https://github.com/pyr097/cic-xdrive#which-cars-can-do-what) |
 | [**Android Auto**](https://github.com/pyr097/bmw-cic-androidauto) | CIC HIGH with `REMOTE_HMI` active and a supported CIC software: see [compatibility](https://github.com/pyr097/bmw-cic-androidauto#compatibility). NBT, NBT EVO, CIC MID and CCC are not supported. **Wireless is experimental** and needs a [TP-Link Archer T2UB Nano](https://github.com/pyr097/bmw-cic-androidauto/blob/main/docs/guide/wireless.md) |
 
 ## The stick
@@ -104,7 +109,8 @@ downloads it, checks it and asks only for a restart. A new version of CFW, of a 
 ## How well it is tested
 
 GitHub builds and tests every change on Windows: the current releases are written to a virtual FAT32 disk and compared, a virtual disk is
-erased and formatted, and every page is drawn in every language. **The app has not been tried with a real stick or in a car yet.**
+erased and formatted, every page is drawn in every language and three
+sizes, and the real window is resized and maximized. **The app has not been tried with a real stick or in a car yet.**
 
 ## What it keeps on the PC
 
@@ -127,7 +133,7 @@ dotnet run --project tests/Tests.csproj -- pictures
 | Source | Responsibility |
 | --- | --- |
 | [src/MainWindow.cs](src/MainWindow.cs) | The pages and what the buttons do |
-| [src/Look.cs](src/Look.cs) | Colours, rows, switches and the gauge |
+| [src/Look.cs](src/Look.cs) | Colours, spaces, panels, buttons and the gauge |
 | [src/Lang.cs](src/Lang.cs) | All texts in the nine languages |
 | [src/GitHub.cs](src/GitHub.cs) | Releases, downloads and checksums |
 | [src/Stick.cs](src/Stick.cs) | What goes on the stick, writing and comparing |
