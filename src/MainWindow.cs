@@ -433,16 +433,16 @@ namespace CicUsbSuite
         {
             switch (Now)
             {
-                case Page.Language: return Sides(new Grid(), Main("continue", T("Continue"), () => { Save(); Go(Page.Install); }));
+                case Page.Language: return Sides(new Grid(), First("continue", T("Continue"), () => { Save(); Go(Page.Install); }));
                 case Page.Install: return Sides(Note(What()), MakeButton(false));
                 case Page.Uninstall: return Sides(Note(What()), MakeButton(true));
-                case Page.Ready: return Sides(new Grid(), Across(12, Second("again", T("Make another"), Start), Main("close2", T("Close"), Close)));
-                case Page.Failed: return Sides(new Grid(), Across(12, Second("about", T("Check for updates"), () => { Go(Page.About); CheckForUpdate(); }), Main("retry", T("Try again"), Start)));
+                case Page.Ready: return Sides(new Grid(), Across(12, Second("again", T("Make another"), Start), First("close2", T("Close"), Close)));
+                case Page.Failed: return Sides(new Grid(), Across(12, Second("about", T("Check for updates"), () => { Go(Page.About); CheckForUpdate(); }), First("retry", T("Try again"), Start)));
                 default: return null;
             }
         }
 
-        private static Tile Main(string key, string text, Action press) { var t = Tile.Button(key, text, Tile.Kind.Main, press); t.MinWidth = 240; return t; }
+        private static Tile First(string key, string text, Action press) { var t = Tile.Button(key, text, Tile.Kind.Main, press); t.MinWidth = 240; return t; }
         private static Tile Second(string key, string text, Action press) { var t = Tile.Button(key, text, Tile.Kind.Plain, press); t.MinWidth = 200; return t; }
         private static TextBlock Big(string text) => Say(text, 24, null, true);
 

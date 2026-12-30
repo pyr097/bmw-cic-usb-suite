@@ -146,7 +146,7 @@ namespace CicUsbSuite
             return Card(rows);
         }
 
-        public static UIElement Note(string text)
+        public static TextBlock Note(string text)
         {
             var t = Say(text, 14, Muted, true);
             t.LineHeight = 21;
