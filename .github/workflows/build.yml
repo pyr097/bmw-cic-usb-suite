@@ -66,12 +66,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\ T:\ U:\
 
-      - name: TEMP pictures in the log
-        if: always()
-        shell: bash
-        run: |
-          cd pictures; for f in en-screens-saved en-install en-working en-ready en-uninstall en-about en-install-auto en-uninstall-auto en-language ru-install en-install-900; do echo "@@$f.png"; base64 -w 4000 $f.png; echo "@@end"; done
-
       - name: The exe starts on its own
         shell: pwsh
         run: |
@@ -94,7 +88,9 @@ jobs:
           for ($i = 0; $i -lt 60 -and (Find 'Opening the editor...'); $i++) { Start-Sleep 1 }
           if ((Find 'Opening the editor...') -or (Find 'Try again')) { throw 'The editor did not open' }
           if (-not (Test-Path "$data\editor\editor.html") -or -not (Test-Path "$data\browser")) { throw 'No editor on the PC' }
-          "The editor opened after $i s"
+          for ($j = 0; $j -lt 30 -and -not (Find 'Design your screens'); $j++) { Start-Sleep 1 }
+          if (-not (Find 'Design your screens')) { throw 'The editor shows nothing' }
+          "The editor opened after $($i + $j) s"
           Stop-Process $p
           Get-Item "$folder\*" | Select-Object Name, Length
 
