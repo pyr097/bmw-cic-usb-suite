@@ -25,6 +25,12 @@ namespace CicUsbSuite.Tests
         [STAThread]
         private static int Main(string[] args)
         {
+            Parts.Register();
+            return All(args);
+        }
+
+        private static int All(string[] args)
+        {
             var source = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "src"));
             Run("releases", Releases);
             Run("translations", () => Translations(source));
@@ -32,8 +38,10 @@ namespace CicUsbSuite.Tests
             Run("writing keeps other files", Writing);
             Run("replacing the exe", Replacing);
             Run("tidying up", Tidying);
+            Run("my screens", MyScreens);
             if (args.Length > 0) Run("pages", () => Pages(args[0]));
             if (args.Length > 0) Run("resizing the window", Resizing);
+            if (args.Length > 1) Run("the screen editor", () => Editing(args[0], args[1]));
             if (args.Length > 1) Run("real releases on a FAT32 drive", () => Real(args[1]));
             foreach (var root in args.Skip(2)) Run("formatting " + root, () => Formatting(root));
             Console.WriteLine(failed == 0 ? "ALL PASSED" : failed + " FAILED");
@@ -320,6 +328,13 @@ namespace CicUsbSuite.Tests
                 shot("ready", w => w.Now = Page.Ready);
                 shot("removed", w => { w.Now = Page.Ready; w.Uninstalling = true; });
                 shot("failed", w => { w.Now = Page.Failed; w.Problem = "The stick cannot be written. Is it still inserted, or write protected?"; w.Detail = "The device is not ready."; });
+                shot("install-mine", w => { w.Now = Page.Install; w.Mine = Screens.Of("LIVESCREENS 1\npage \"Sport\"\npage \"Long drive\"\n"); });
+                shot("ready-mine", w => { w.Now = Page.Ready; w.Mine = Screens.Of("LIVESCREENS 1\npage \"Sport\"\n"); });
+                foreach (var state in new[] { Editor.State.Opening, Editor.State.NoWebView, Editor.State.NoInternet, Editor.State.Broken })
+                    shot("screens-" + state.ToString().ToLowerInvariant(), w => { w.Now = Page.Screens; w.Editor.Now = state; });
+                shot("screens-saved", w => { w.Now = Page.Screens; w.Editor.Now = Editor.State.Ready; w.Editor.Some = true; w.Saved = "E:\\"; });
+                shot("screens-ready", w => { w.Now = Page.Screens; w.Editor.Now = Editor.State.Ready; w.Editor.Some = true; });
+                shot("screens-ntfs", w => { w.Now = Page.Screens; w.Drive = other; w.Editor.Now = Editor.State.Ready; w.Editor.Some = true; });
                 shot("about", w => w.Now = Page.About);
                 shot("about-latest", w => { w.Now = Page.About; w.Up = Update.Latest; });
                 shot("about-loading", w => { w.Now = Page.About; w.Up = Update.Loading; w.Percent = 40; w.Newer = release("v1.1.0", "1.1.0"); });
@@ -327,6 +342,101 @@ namespace CicUsbSuite.Tests
                 shot("about-failed", w => { w.Now = Page.About; w.Up = Update.Failed; w.Problem = "The app cannot replace itself in this folder. Move it to another folder, such as Downloads, and try again."; });
             }
             Check(problems.Count == 0, "cut off:\n" + string.Join("\n", problems));
+        }
+
+        private static void MyScreens()
+        {
+            var mine = Screens.Of("LIVESCREENS 1\r\npage \"Sport\"\r\ngauge rpm 0 0 4 5\npage \"Long drive\"\nstock engine\n");
+            Check(mine.Names == "Sport, Long drive, Engine", mine.Names);
+            var t = Temp();
+            mine.Write(t);
+            mine.Write(t);
+            Check(File.ReadAllText(Path.Combine(t, "CFW_DATA", "n57-monitor", "screens.txt")) == mine.Text, "the file on the stick");
+            Directory.Delete(t, true);
+            Func<string, byte[]> list = path => Encoding.UTF8.GetBytes("{\"version\":1,\"files\":[{\"path\":\"editor.html\",\"size\":1,\"sha256\":\"ab\"},{\"path\":\"" + path + "\",\"size\":1,\"sha256\":\"ab\"}]}");
+            Check(Site.Parse(list("web/editor.js")).Length == 2, "list");
+            foreach (var bad in new[] { "../x", "a/../../x", "/x", "C:/x", "a//b", "a b", "" })
+            {
+                try { Site.Parse(list(bad)); }
+                catch (InvalidDataException) { continue; }
+                throw new Exception("accepted: " + bad);
+            }
+        }
+
+        // ---- The real editor from the website, in the real window ---------------------------------------------------
+
+        private static void Editing(string pictures, string root)
+        {
+            Lang.Show(0);
+            var info = new DriveInfo(root);
+            var w = new MainWindow { Now = Page.Screens, Mine = new Screens() };
+            Action<string, Func<bool>, int> until = (what, done, seconds) =>
+            {
+                for (var end = DateTime.UtcNow.AddSeconds(seconds); !done();)
+                {
+                    if (DateTime.UtcNow > end) throw new Exception("waited for: " + what + ", the editor is " + w.Editor.Now);
+                    w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Thread.Sleep(20);
+                }
+            };
+            Func<string, string> run = script => { var t = w.Editor.Run(script); until("a script", () => t.IsCompleted, 20); return t.Result; };
+            Action<string> press = selector => { until(selector, () => run("!!document.querySelector('" + selector + "')") == "true", 20); run("document.querySelector('" + selector + "').click()"); };
+            Action<string> picture = name =>
+            {
+                var end = DateTime.UtcNow.AddSeconds(2);
+                until("a moment", () => DateTime.UtcNow > end, 5);
+                GetWindowRect(new System.Windows.Interop.WindowInteropHelper(w).Handle, out var b);
+                using (var image = new System.Drawing.Bitmap(b.Right - b.Left, b.Bottom - b.Top))
+                using (var g = System.Drawing.Graphics.FromImage(image))
+                {
+                    g.CopyFromScreen(b.Left, b.Top, 0, 0, image.Size);
+                    image.Save(Path.Combine(pictures, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+                }
+            };
+            Func<string, Tile> tile = key => MainWindow.Find<Tile>(w.Surface).First(t => Equals(t.Tag, key));
+            w.Show();
+            w.Activate();
+            until("the editor", () => w.Editor.Now != Editor.State.Opening && w.Editor.Now != Editor.State.Off, 120);
+            Check(w.Editor.Now == Editor.State.Ready, "the editor is " + w.Editor.Now);
+            Check(!tile("saveStick").IsEnabled, "nothing to save yet");
+            picture("en-screens-start");
+            press("#dialog .engine:nth-of-type(2)");
+            press("#dialog .design");
+            until("the page", () => w.Mine.Text != "", 20);
+            Console.WriteLine("        " + w.Mine.Names + ", " + w.Mine.Text.Length + " characters, editor " + w.Editor.ActualWidth + "x" + w.Editor.ActualHeight);
+            picture("en-screens");
+            press("#grid .box");
+            picture("en-screens-edit");
+
+            w.Drive = UsbDrive.Read(info);
+            w.Drives = new List<UsbDrive> { w.Drive };
+            w.Render();
+            Check(tile("saveStick").IsEnabled, "it can be saved");
+            var file = Path.Combine(root, "CFW_DATA", "n57-monitor", "screens.txt");
+            tile("saveStick").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            until("the file on the stick", () => w.Saved != "" || w.NotSaved != "", 20);
+            Check(w.NotSaved == "" && File.ReadAllText(file) == w.Mine.Text && w.Mine.Text.StartsWith("LIVESCREENS 1"), "saved: " + w.NotSaved);
+            picture("en-screens-saved");
+
+            // Another language without losing anything, another tab and back.
+            var text = w.Mine.Text;
+            Lang.Show(1);
+            w.Render();
+            until("Spanish", () => run("document.documentElement.lang") == "\"es\"", 20);
+            Lang.Show(0);
+            w.Now = Page.About;
+            w.Render();
+            Check(w.Editor.Visibility == Visibility.Hidden, "the editor covers another page");
+            w.Now = Page.Screens;
+            w.Render();
+            Check(w.Editor.Visibility == Visibility.Visible && w.Mine.Text == text, "back on the page");
+            Check(run("location.href='https://example.com/'; 1") == "1" && run("location.host") != "\"example.com\"", "it left the editor");
+            w.Close();
+            File.Delete(Path.Combine(Program.Folder, "screens.txt"));
+
+            // Without internet the last editor opens.
+            Check(Directory.Exists(Site.Folder) && !Directory.Exists(Site.Folder + ".new"), "the editor on the PC");
+            Directory.Delete(Path.Combine(root, "CFW_DATA"), true);
         }
 
         private static void Tidying()
@@ -404,7 +514,7 @@ namespace CicUsbSuite.Tests
             var large = box();
             var area = SystemParameters.WorkArea;
             Console.WriteLine("        maximized " + large);
-            var page = (FrameworkElement)w.Surface.Children[0];
+            var page = (FrameworkElement)w.Layer.Children[0];
             Point from = page.PointToScreen(new Point(0, 0)), to = page.PointToScreen(new Point(page.ActualWidth, page.ActualHeight));
             Check(Math.Abs(from.X - area.Left) <= 1 && Math.Abs(from.Y - area.Top) <= 1 && Math.Abs(to.X - area.Right) <= 1 && Math.Abs(to.Y - area.Bottom) <= 1, "maximized page: " + from + " to " + to);
             Check(hit((int)area.Right - 24, (int)area.Top + 20) == 1, "close button of the maximized window");

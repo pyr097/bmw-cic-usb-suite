@@ -87,6 +87,7 @@ namespace CicUsbSuite
         /// <summary>One panel with a thin line between its rows.</summary>
         public static Border Card(params UIElement[] rows)
         {
+            rows = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(rows, r => r != null));
             var s = new StackPanel();
             for (var i = 0; i < rows.Length; i++)
             {

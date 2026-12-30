@@ -28,11 +28,26 @@
 
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Runtime.Serialization" />
     <Resource Include="fonts\Montserrat-Medium.ttf" />
     <Resource Include="app.ico" />
     <InternalsVisibleTo Include="Tests" />
   </ItemGroup>
+
+  <!-- The Screens tab. WebView2 is part of Windows 11; what an app needs to use it goes inside the exe (Editor.cs). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" GeneratePathProperty="true" ExcludeAssets="build;buildTransitive;runtime;native" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="WebViewInside" BeforeTargets="AssignTargetPaths;SplitResourcesByCulture;CreateManifestResourceNames">
+    <ItemGroup>
+      <WebViewDll Include="$(PkgMicrosoft_Web_WebView2)/lib/net4*/Microsoft.Web.WebView2.Core.dll;$(PkgMicrosoft_Web_WebView2)/lib/net4*/Microsoft.Web.WebView2.Wpf.dll" />
+      <EmbeddedResource Include="@(WebViewDll)" LogicalName="%(Filename)%(Extension)" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" LogicalName="WebView2Loader.x64.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-arm64/native/WebView2Loader.dll" LogicalName="WebView2Loader.arm64.dll" />
+    </ItemGroup>
+    <Error Condition="'@(WebViewDll->Count())' != '2'" Text="WebView2: @(WebViewDll)" />
+  </Target>
 
 </Project>

@@ -56,10 +56,22 @@ jobs:
           diskpart /s "$env:RUNNER_TEMP\disks.txt"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+      - name: A larger screen for the window
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+        continue-on-error: true
+
       - name: Test
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\ T:\ U:\
+
+      - name: TEMP pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          cd pictures; for f in en-screens-start en-screens en-screens-edit en-screens-saved; do [ -f $f.png ] || continue; echo "@@$f.png"; base64 -w 4000 $f.png; echo "@@end"; done
+          for f in en-install-mine de-screens-saved en-ready-mine pl-screens-nowebview; do magick $f.png -resize 60% s-$f.png; echo "@@s-$f.png"; base64 -w 4000 s-$f.png; echo "@@end"; done
 
       - name: The exe starts on its own
         shell: pwsh

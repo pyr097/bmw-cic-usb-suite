@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +20,14 @@ namespace CicUsbSuite
         private static int Main(string[] args)
         {
             if (args.Length > 0 && args[0] == Format.Command) return Format.FromArguments(args);
+            Parts.Register();
+            return Show(args);
+        }
+
+        /// <summary>Apart from Main, because .NET looks for the parts of a method before it runs.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int Show(string[] args)
+        {
             // After an update the earlier process may need a moment to end.
             var wait = args.Length > 0 && args[0] == Updater.Restarted ? TimeSpan.FromSeconds(10) : TimeSpan.Zero;
             using (var single = new Mutex(false, @"Local\BMW-CIC-USB-Suite"))

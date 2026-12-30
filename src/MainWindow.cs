@@ -23,13 +23,13 @@ using Path = System.IO.Path;
 
 namespace CicUsbSuite
 {
-    internal enum Page { Language, Install, Uninstall, About, Working, Ready, Failed }
+    internal enum Page { Language, Install, Uninstall, Screens, About, Working, Ready, Failed }
     internal enum Update { None, Checking, Latest, Loading, Restart, Failed }
 
     internal sealed class MainWindow : Window
     {
         public const string Name_ = "BMW CIC USB Suite by pyr097";
-        internal const double W = 1120, H = 680, SmallestW = 900, SmallestH = 600;
+        internal const double W = 1120, H = 680, SmallestW = 900, SmallestH = 620;
 
         internal static readonly string Downloads = Path.Combine(Program.Folder, "downloads");
         private readonly GitHub hub = new GitHub(Downloads);
@@ -51,6 +51,12 @@ namespace CicUsbSuite
         internal string NewExe;
 
         internal readonly Grid Surface = new Grid { Background = Back };
+        /// <summary>The page is drawn anew all the time; the editor above it is not.</summary>
+        internal readonly Grid Layer = new Grid();
+        internal readonly Editor Editor = new Editor { Background = Back };
+        internal Screens Mine = CicUsbSuite.Screens.Load();
+        internal bool WithMine = true;
+        internal string Saved = "", NotSaved = "";
         internal ScrollViewer Pages;
         private Page shown;
         private Gauge gauge;
@@ -77,17 +83,21 @@ namespace CicUsbSuite
             Height = Math.Min(H, area.Height - 16);
             MinWidth = Math.Min(SmallestW, Width);
             MinHeight = Math.Min(SmallestH, Height);
+            Surface.Children.Add(Layer);
+            Surface.Children.Add(Editor);
+            Editor.Changed += EditorChanged;
             Content = Surface;
             TextElement.SetFontFamily(Surface, Look.Font);
 
             Now = Chosen ? Page.Install : Page.Language;
             Render();
 
-            plugged.Tick += (s, e) => { plugged.Stop(); if (Now == Page.Install || Now == Page.Uninstall) FindDrives(); };
+            plugged.Tick += (s, e) => { plugged.Stop(); if (Now == Page.Install || Now == Page.Uninstall || Now == Page.Screens) FindDrives(); };
             Loaded += (s, e) => { FindDrives(); FindReleases(); };
             SourceInitialized += (s, e) => ((HwndSource)PresentationSource.FromVisual(this)).AddHook(Hook);
             StateChanged += (s, e) => { if (WindowState != WindowState.Minimized) Render(); };
             Closing += (s, e) => { if (writing) e.Cancel = true; else stop.Cancel(); };
+            Closed += (s, e) => Editor.Dispose();
         }
 
         /// <summary>Windows tells when a stick is inserted or removed.</summary>
@@ -119,7 +129,8 @@ namespace CicUsbSuite
             Drives = found;
             if (same == null) { EraseOk = false; Drive = found.FirstOrDefault(); }
             else Drive = same;
-            if (Now == Page.Install || Now == Page.Uninstall) Render();
+            if (same == null) Saved = NotSaved = "";
+            if (Now == Page.Install || Now == Page.Uninstall || Now == Page.Screens) Render();
         }
 
         private async void FindReleases()
@@ -156,7 +167,8 @@ namespace CicUsbSuite
             {
                 var deleteApps = DeleteApps && !auto;
                 var eraseOk = EraseOk;
-                await Task.Run(() => Work(drive, products, uninstall, deleteApps, eraseOk));
+                var mine = PutMine && !uninstall ? Mine : null;
+                await Task.Run(() => Work(drive, products, uninstall, deleteApps, eraseOk, mine));
                 Now = Page.Ready;
             }
             catch (OperationCanceledException) { return; } // the window was closed
@@ -167,7 +179,7 @@ namespace CicUsbSuite
             Render();
         }
 
-        private async Task Work(UsbDrive drive, List<Product> products, bool uninstall, bool deleteApps, bool eraseOk)
+        private async Task Work(UsbDrive drive, List<Product> products, bool uninstall, bool deleteApps, bool eraseOk, Screens mine)
         {
             var assets = new Dictionary<Product, Asset>();
             foreach (var product in products)
@@ -202,6 +214,7 @@ namespace CicUsbSuite
             drive.Erase();
             try
             {
+                mine?.Write(drive.Root);
                 Stick.Write(drive.Root, items, uninstall, deleteApps, (item, done, total, comparing) =>
                     Report(comparing ? 3 : 2, (double)done / total, comparing ? T("Comparing with the originals") : T("Copying {0}", names[item.Zip])), CancellationToken.None);
             }
@@ -309,9 +322,10 @@ namespace CicUsbSuite
             Pages = Scroll(Space(middle, Between, Between));
             page.Children.Add(Pages);
 
-            Surface.Children.Clear();
-            Surface.Children.Add(new Border { Margin = Outside(), BorderBrush = Edge, BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 0 : 1), Child = page });
+            Layer.Children.Clear();
+            Layer.Children.Add(new Border { Margin = Outside(), BorderBrush = Edge, BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 0 : 1), Child = page });
             if (at > 0) Pages.ScrollToVerticalOffset(at);
+            PlaceEditor();
 
             if (focused == null) return;
             Surface.UpdateLayout();
@@ -364,9 +378,9 @@ namespace CicUsbSuite
 
         private FrameworkElement Tabs()
         {
-            var open = Now == Page.About ? Page.About : Now == Page.Uninstall || (Now != Page.Install && Uninstalling) ? Page.Uninstall : Page.Install;
+            var open = Now == Page.About || Now == Page.Screens ? Now : Now == Page.Uninstall || (Now != Page.Install && Uninstalling) ? Page.Uninstall : Page.Install;
             var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var tab in new[] { Page.Install, Page.Uninstall, Page.About })
+            foreach (var tab in new[] { Page.Install, Page.Uninstall, Page.Screens, Page.About })
             {
                 var name = T(tab.ToString());
                 tabs.Children.Add(new Tile("tab" + tab, name, Say(name, 17, tab == open ? Look.Text : Muted), tab == open ? Tile.Kind.TabOpen : Tile.Kind.Tab,
@@ -385,6 +399,7 @@ namespace CicUsbSuite
             if (Now == Page.Working) return T("Working...");
             colour = Good;
             if (Now == Page.Ready) return T("You can take it out");
+            if (Now == Page.Screens) return Saved != "" ? T("Saved to the stick") : "";
             if (Now != Page.Install && Now != Page.Uninstall) return "";
             colour = Caption;
             if (Loading && Releases.Count == 0) return T("Getting the versions...");
@@ -404,6 +419,7 @@ namespace CicUsbSuite
                 case Page.Language: return ChooseLanguage();
                 case Page.Install: return Install();
                 case Page.Uninstall: return Uninstall();
+                case Page.Screens: return OpeningEditor();
                 case Page.About: return About();
                 case Page.Working: return Working();
                 case Page.Ready: return Ready();
@@ -418,6 +434,14 @@ namespace CicUsbSuite
                 case Page.Language: return Sides(new Grid(), First("continue", T("Continue"), () => { Save(); Go(Page.Install); }));
                 case Page.Install: return Sides(Note(What()), MakeButton(false));
                 case Page.Uninstall: return Sides(Note(What()), MakeButton(true));
+                case Page.Screens:
+                    var ready = Editor.Now == CicUsbSuite.Editor.State.Ready && Editor.Some;
+                    var note = Note(NotSaved != "" ? T(NotSaved) : Saved != "" ? T("In the car, open Live Monitor > Settings > Import screens from USB.")
+                        : Drive == null ? T("Insert a USB stick") : !Drive.Fat32 ? T("Make this stick first, in Install.") : T("{0} on {1}", T("My screens"), Drive.Letter + " " + Drive.Name));
+                    if (NotSaved != "") note.Foreground = Danger;
+                    var buttons = Across(12, Second("saveFile", T("Save as a file"), ready ? SaveFile : (Action)null), First("saveStick", T("Save to the stick"), ready && Drive != null && Drive.Fat32 ? SaveStick : (Action)null));
+                    buttons.Margin = new Thickness(24, 0, 0, 0);
+                    return Sides(note, buttons);
                 case Page.Ready: return Sides(new Grid(), Across(12, Second("again", T("Make another"), Start), First("close2", T("Close"), Close)));
                 case Page.Failed: return Sides(new Grid(), Across(12, Second("about", T("Check for updates"), () => { Go(Page.About); CheckForUpdate(); }), First("retry", T("Try again"), Start)));
                 default: return null;
@@ -474,7 +498,101 @@ namespace CicUsbSuite
                 Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."))) :
             Group(T("Apps"), Card(Row(Named("CFW", VersionOf(Product.Cfw)), Say(T("Always included"), 14, Muted)),
                 App(Product.Monitor, "", Monitor, () => Monitor = !Monitor),
-                App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive))));
+                App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive),
+                Monitor && Mine.Text != "" ? new Tile("mine", T("My screens") + ", " + (WithMine ? "on" : "off"), Sides(Named(T("My screens"), Mine.Names == "" ? T("for Live Monitor") : Mine.Names), Apart(Switch(WithMine))),
+                    Tile.Kind.Line, () => { WithMine = !WithMine; Render(); }) : null)));
+
+        private bool PutMine => !Auto && Monitor && WithMine && Mine.Text != "";
+
+        // ---- The screen editor --------------------------------------------------------------------------------------
+
+        /// <summary>Between the tabs and the bar with the buttons. Small and out of the way until it has something to show.</summary>
+        private void PlaceEditor()
+        {
+            var here = Now == Page.Screens;
+            if (here && Editor.Now == CicUsbSuite.Editor.State.Off && IsLoaded) _ = Editor.Open(Codes[Index], stop.Token);
+            Editor.Speak(Codes[Index]);
+            var ready = Editor.Now == CicUsbSuite.Editor.State.Ready;
+            var outside = Outside();
+            // The edges of the window stay free, to resize it there.
+            Editor.Margin = new Thickness(outside.Left + 7, outside.Top + 98, outside.Right + 7, outside.Bottom + 91);
+            Editor.Width = Editor.Height = ready ? double.NaN : 1;
+            Editor.HorizontalAlignment = ready ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+            Editor.VerticalAlignment = ready ? VerticalAlignment.Stretch : VerticalAlignment.Top;
+            Editor.Visibility = here && (ready || Editor.Now == CicUsbSuite.Editor.State.Opening) ? Visibility.Visible : Visibility.Hidden;
+        }
+
+        private void EditorChanged(string text)
+        {
+            if (text != null && text != Mine.Text)
+            {
+                Mine = CicUsbSuite.Screens.Of(text);
+                Mine.Save();
+                Saved = NotSaved = "";
+            }
+            if (Now == Page.Screens) Render();
+        }
+
+        private async void SaveStick()
+        {
+            var text = await Editor.Finished();
+            var drive = Drive;
+            if (text == "" || drive == null) return;
+            Saved = NotSaved = "";
+            try
+            {
+                await Task.Run(() =>
+                {
+                    if (!drive.StillThere()) throw new SuiteException("The stick was changed. Choose it again.");
+                    CicUsbSuite.Screens.Of(text).Write(drive.Root);
+                });
+                Saved = drive.Root;
+            }
+            catch (SuiteException e) { NotSaved = e.Message; }
+            Render();
+        }
+
+        private async void SaveFile()
+        {
+            var text = await Editor.Finished();
+            if (text == "") return;
+            var ask = new Microsoft.Win32.SaveFileDialog { FileName = "screens.txt", DefaultExt = ".txt", Filter = "screens.txt|*.txt" };
+            if (ask.ShowDialog(this) != true) return;
+            NotSaved = "";
+            try { File.WriteAllText(ask.FileName, text, new System.Text.UTF8Encoding(false)); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { NotSaved = "The file could not be saved. Try another folder."; Render(); }
+        }
+
+        private FrameworkElement OpeningEditor()
+        {
+            string title = T("Opening the editor..."), text = "";
+            var buttons = new List<UIElement>();
+            Action again = () => { _ = Editor.Open(Codes[Index], stop.Token); };
+            switch (Editor.Now)
+            {
+                case CicUsbSuite.Editor.State.Ready: return new Grid();
+                case CicUsbSuite.Editor.State.NoWebView:
+                    title = T("The editor needs WebView2");
+                    text = T("It is a free part of Windows from Microsoft that this PC does not have. Install it and try again, or use the editor in the browser.");
+                    buttons.Add(Second("getWebView", T("Get WebView2"), () => Look.Open("https://developer.microsoft.com/microsoft-edge/webview2/")));
+                    break;
+                case CicUsbSuite.Editor.State.NoInternet:
+                    title = T("No internet");
+                    text = T("The editor is downloaded the first time. After that it also works without internet.");
+                    break;
+                case CicUsbSuite.Editor.State.Broken:
+                    title = T("The editor could not be opened");
+                    text = T("Try again, or use the editor in the browser.");
+                    break;
+            }
+            if (text == "") return Down(Under, Big(title));
+            buttons.Add(Second("browser", T("Open in the browser"), () => Look.Open(CicUsbSuite.Site.Address + "editor.html")));
+            buttons.Add(First("editorAgain", T("Try again"), again));
+            var page = Down(Between, Down(Under, Big(title), Note(text)), Across(12, buttons.ToArray()));
+            page.HorizontalAlignment = HorizontalAlignment.Left;
+            return page;
+        }
+
 
         private FrameworkElement Uninstall() => Halves(
             Down(Between, Group(T("Remove"), Projects("remove", AutoRemove, on => AutoRemove = on)), StickGroup()),
@@ -517,6 +635,7 @@ namespace CicUsbSuite
             var names = new List<string> { "CFW" };
             if (Monitor) names.Add("Live Monitor");
             if (XDrive) names.Add("xDrive");
+            if (PutMine) names.Add(T("My screens"));
             return names.Count == 1 ? names[0] : T("{0} and {1}", string.Join(", ", names.Take(names.Count - 1)), names.Last());
         }
 
@@ -597,7 +716,7 @@ namespace CicUsbSuite
                     T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
                     T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."));
             return Finished(T("Stick ready"), T("On the stick"), AppNames(),
-                new[] { start, insert, leave, T("Open Settings > CFW to see your apps.") },
+                new[] { start, insert, leave, T("Open Settings > CFW to see your apps."), PutMine ? T("For your screens, open Live Monitor > Settings > Import screens from USB.") : null }.Where(l => l != null).ToArray(),
                 T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
                 XDrive ? T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CFW.") : null);
         }
