@@ -29,7 +29,7 @@ namespace CicUsbSuite
     internal sealed class MainWindow : Window
     {
         public const string Name_ = "BMW CIC USB Suite by pyr097";
-        internal const double W = 1120, H = 640, SmallestW = 900, SmallestH = 520;
+        internal const double W = 1120, H = 680, SmallestW = 900, SmallestH = 600;
 
         private readonly GitHub hub = new GitHub(Path.Combine(Program.Folder, "downloads"));
         private readonly CancellationTokenSource stop = new CancellationTokenSource();
@@ -89,40 +89,25 @@ namespace CicUsbSuite
             Closing += (s, e) => { if (writing) e.Cancel = true; else stop.Cancel(); };
         }
 
-        /// <summary>Windows tells when a stick is inserted or removed, and asks how large the window may be.</summary>
+        /// <summary>Windows tells when a stick is inserted or removed.</summary>
         private IntPtr Hook(IntPtr window, int message, IntPtr w, IntPtr l, ref bool handled)
         {
-            const int deviceChange = 0x219, sizeLimits = 0x24;
+            const int deviceChange = 0x219;
             if (message == deviceChange) { plugged.Stop(); plugged.Start(); }
-            if (message == sizeLimits) handled = Limits(window, l);
             return IntPtr.Zero;
         }
 
-        /// <summary>Maximized, a window without the title bar of Windows would cover the taskbar and stick out of the screen.</summary>
-        private bool Limits(IntPtr window, IntPtr where)
+        /// <summary>Windows lets a maximized window stick out of the screen by its frame. This keeps the page inside.</summary>
+        private Thickness Outside()
         {
-            var screen = new MonitorInfo { Size = Marshal.SizeOf(typeof(MonitorInfo)) };
-            var source = HwndSource.FromHwnd(window);
-            if (source?.CompositionTarget == null || !GetMonitorInfo(MonitorFromWindow(window, 2), ref screen)) return false;
-            var limits = (SizeLimits)Marshal.PtrToStructure(where, typeof(SizeLimits));
-            Rect_ all = screen.All, work = screen.Work;
-            limits.MaxX = work.Left - all.Left;
-            limits.MaxY = work.Top - all.Top;
-            limits.MaxWidth = work.Right - work.Left;
-            limits.MaxHeight = work.Bottom - work.Top;
-            if (limits.MaxHeight == all.Bottom - all.Top) limits.MaxHeight--; // a hidden taskbar can still come up
-            var dots = source.CompositionTarget.TransformToDevice;
-            limits.MinWidth = (int)Math.Ceiling(MinWidth * dots.M11);
-            limits.MinHeight = (int)Math.Ceiling(MinHeight * dots.M22);
-            Marshal.StructureToPtr(limits, where, false);
-            return true;
+            if (WindowState != WindowState.Maximized) return new Thickness(0);
+            var dots = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice ?? Matrix.Identity;
+            const int frameWidth = 32, frameHeight = 33, paddedBorder = 92;
+            double x = (GetSystemMetrics(frameWidth) + GetSystemMetrics(paddedBorder)) / dots.M11, y = (GetSystemMetrics(frameHeight) + GetSystemMetrics(paddedBorder)) / dots.M22;
+            return new Thickness(x, y, x, y);
         }
 
-        [StructLayout(LayoutKind.Sequential)] private struct Rect_ { public int Left, Top, Right, Bottom; }
-        [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public Rect_ All, Work; public uint Flags; }
-        [StructLayout(LayoutKind.Sequential)] private struct SizeLimits { public int X, Y, MaxWidth, MaxHeight, MaxX, MaxY, MinWidth, MinHeight, LargestWidth, LargestHeight; }
-        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
-        [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
 
         // ---- Work -------------------------------------------------------------------------------------------------
 
@@ -327,7 +312,7 @@ namespace CicUsbSuite
             page.Children.Add(Pages);
 
             Surface.Children.Clear();
-            Surface.Children.Add(new Border { BorderBrush = Edge, BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 0 : 1), Child = page });
+            Surface.Children.Add(new Border { Margin = Outside(), BorderBrush = Edge, BorderThickness = new Thickness(WindowState == WindowState.Maximized ? 0 : 1), Child = page });
             if (at > 0) Pages.ScrollToVerticalOffset(at);
 
             if (focused == null) return;
@@ -640,7 +625,7 @@ namespace CicUsbSuite
 
         private FrameworkElement About()
         {
-            var version = T("Version") + " " + Updater.Current;
+            var version = T("Version") + "\u00A0" + Updater.Current;
             string status = "", button = T("Check for updates");
             Action press = CheckForUpdate;
             if (Up == Update.Checking) { status = T("Checking..."); button = T("Checking..."); press = null; }

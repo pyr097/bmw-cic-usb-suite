@@ -286,7 +286,7 @@ namespace CicUsbSuite.Tests
                         host.Arrange(new Rect(size));
                         s.UpdateLayout();
                         var id = Lang.Codes[l] + "-" + name + (size.Width == MainWindow.W ? "" : "-" + size.Width);
-                        Look_(w, id, size.Width == MainWindow.W && (w.Now == Page.Install || w.Now == Page.Uninstall || w.Now == Page.Working || w.Now == Page.Language), problems);
+                        Look_(w, id, w.Now == Page.Install || w.Now == Page.Uninstall || w.Now == Page.Working || w.Now == Page.Language || (l == 0 && size.Width == MainWindow.W), problems);
                         if (l > 0 && size.Width != MainWindow.W) continue;
                         var bitmap = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
                         bitmap.Render(s);
@@ -357,8 +357,10 @@ namespace CicUsbSuite.Tests
             var large = box();
             var area = SystemParameters.WorkArea;
             Console.WriteLine("        maximized " + large);
-            Check(large.Left == (int)area.Left && large.Top == (int)area.Top && Math.Abs(large.Right - area.Right) <= 1 && Math.Abs(large.Bottom - area.Bottom) <= 1, "maximized: " + large);
-            Check(Math.Abs(w.Surface.ActualWidth - area.Width) <= 1 && Math.Abs(w.Surface.ActualHeight - area.Height) <= 1, "maximized page: " + w.Surface.ActualWidth + " x " + w.Surface.ActualHeight);
+            var page = (FrameworkElement)w.Surface.Children[0];
+            Point from = page.PointToScreen(new Point(0, 0)), to = page.PointToScreen(new Point(page.ActualWidth, page.ActualHeight));
+            Check(Math.Abs(from.X - area.Left) <= 1 && Math.Abs(from.Y - area.Top) <= 1 && Math.Abs(to.X - area.Right) <= 1 && Math.Abs(to.Y - area.Bottom) <= 1, "maximized page: " + from + " to " + to);
+            Check(hit((int)area.Right - 24, (int)area.Top + 20) == 1, "close button of the maximized window");
             w.WindowState = WindowState.Normal;
             settle();
             Check(box().ToString() == small.ToString(), "restored: " + box());
