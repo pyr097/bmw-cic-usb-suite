@@ -499,7 +499,7 @@ namespace CicUsbSuite
             Down(Between, Group(T("Project"), Projects("install", Adding, p => Adding = p)), StickGroup()),
             Adding == Project.CarPlay ? Group(T("Apps"), Card(Row(Named("CarPlay", VersionOf(Product.CarPlay)))), Note(T(CarPlayNeeds))) :
             Adding == Project.AndroidAuto ? Group(T("Apps"), Card(Row(Named("Android Auto", VersionOf(Product.AndroidAuto)))),
-                Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."))) :
+                Note(T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano or T600UB Nano."))) :
             Group(T("Apps"), Card(Row(Named("CFW", VersionOf(Product.Cfw)), Say(T("Always included"), 14, Muted)),
                 App(Product.Monitor, "", Monitor, () => Monitor = !Monitor),
                 App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive),
@@ -733,7 +733,7 @@ namespace CicUsbSuite
                 return Finished(T("Stick ready"), T("On the stick"), AppNames(),
                     new[] { start, insert, leave, T("Take the stick out and connect the phone with a cable. Open Multimedia > Android Auto and choose Connect.") },
                     T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
-                    T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano."));
+                    T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano or T600UB Nano."));
             return Finished(T("Stick ready"), T("On the stick"), AppNames(),
                 new[] { start, insert, leave, T("Open Settings > CFW to see your apps."), PutMine ? T("For your screens, open Live Monitor > Settings > Import screens from USB.") : null }.Where(l => l != null).ToArray(),
                 T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),

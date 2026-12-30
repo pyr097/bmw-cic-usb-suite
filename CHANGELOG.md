@@ -5,6 +5,7 @@ The section of a version becomes the text of its release on GitHub.
 ## 1.5.2
 
 - For the new CarPlay uninstaller (CarPlay 2026.12.30.2): its **progress screen** goes on the stick too, and the steps for the car say that it appears.
+- Android Auto: the second Wi-Fi adapter that works for wireless, the TP-Link Archer T600UB Nano, is named too. Both adapters also work with CarPlay.
 
 ## 1.5.1
 
