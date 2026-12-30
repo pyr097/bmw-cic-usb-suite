@@ -129,13 +129,11 @@ namespace CicUsbSuite
                 Width = 28, Height = 28, CornerRadius = new CornerRadius(5), BorderBrush = Danger, BorderThickness = new Thickness(2), Background = on ? Danger : Back,
                 Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center
             };
-            if (on)
+            if (on) box.Child = new System.Windows.Shapes.Path
             {
-                var tick = Tile.Shape("M1.500,7 L6.500,12 L16,1.500", 18, 14, DangerBack, 3);
-                tick.HorizontalAlignment = HorizontalAlignment.Center;
-                tick.VerticalAlignment = VerticalAlignment.Center;
-                box.Child = tick;
-            }
+                Data = Geometry.Parse("M1.500,7 L6.500,12 L16,1.500"), Stroke = DangerBack, StrokeThickness = 3, Width = 18, Height = 14,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+            };
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
