@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -32,6 +33,7 @@ namespace CicUsbSuite
                 }
                 Updater.CleanUp();
                 new Application().Run(new MainWindow());
+                Updater.Tidy(MainWindow.Downloads, 10);
                 single.ReleaseMutex();
             }
         }
@@ -96,18 +98,29 @@ namespace CicUsbSuite
 
         public static void CleanUp()
         {
-            var old = Old;
-            if (!File.Exists(old)) return;
-            Task.Run(() =>
+            Tidy(MainWindow.Downloads, 1);
+            var left = new[] { Old, Exe + ".new" }.Where(File.Exists).ToArray();
+            if (left.Length > 0) Task.Run(() => { foreach (var file in left) Delete(file, 10, 500); });
+        }
+
+        /// <summary>Takes away what is not needed again: downloads that were cut off and the exe of an update. The latest ZIPs stay, for use without internet.</summary>
+        internal static void Tidy(string downloads, int tries)
+        {
+            if (!Directory.Exists(downloads)) return;
+            foreach (var file in Directory.GetFiles(downloads))
+                if (file.EndsWith(".part", StringComparison.OrdinalIgnoreCase) || File_.IsMatch(Path.GetFileName(file))) Delete(file, tries, 100);
+        }
+
+        /// <summary>A file that was in use a moment ago may need another try.</summary>
+        private static void Delete(string file, int tries, int wait)
+        {
+            for (var i = 0; i < tries; i++)
             {
-                for (var i = 0; i < 10; i++)
-                {
-                    try { File.Delete(old); return; }
-                    catch (IOException) { }
-                    catch (UnauthorizedAccessException) { }
-                    Thread.Sleep(500);
-                }
-            });
+                try { File.Delete(file); return; }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                if (i < tries - 1) Thread.Sleep(wait);
+            }
         }
     }
 }

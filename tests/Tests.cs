@@ -31,6 +31,7 @@ namespace CicUsbSuite.Tests
             Run("zip checks", ZipChecks);
             Run("writing keeps other files", Writing);
             Run("replacing the exe", Replacing);
+            Run("tidying up", Tidying);
             if (args.Length > 0) Run("pages", () => Pages(args[0]));
             if (args.Length > 0) Run("resizing the window", Resizing);
             if (args.Length > 1) Run("real releases on a FAT32 drive", () => Real(args[1]));
@@ -319,11 +320,25 @@ namespace CicUsbSuite.Tests
             Check(problems.Count == 0, "cut off:\n" + string.Join("\n", problems));
         }
 
+        private static void Tidying()
+        {
+            var folder = Temp();
+            foreach (var name in new[] { "CFW-0.12.4-usb.zip", "CFW-0.12.4-usb.zip.part", "BMW-CIC-USB-Suite.exe", "BMW-CIC-USB-Suite.exe.part", "cic-xdrive.json" }) File.WriteAllText(Path.Combine(folder, name), "x");
+            Updater.Tidy(folder, 1);
+            var left = string.Join(" ", Directory.GetFiles(folder).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal));
+            Check(left == "CFW-0.12.4-usb.zip cic-xdrive.json", left);
+            Updater.Tidy(Path.Combine(folder, "none"), 1);
+            Directory.Delete(folder, true);
+        }
+
         // ---- The real window: Windows moves, resizes and maximizes it, although the app draws the title bar ----------
 
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Box box);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+        [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] private static extern void mouse_event(uint what, int x, int y, uint data, IntPtr extra);
+        [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint what, IntPtr extra);
         [StructLayout(LayoutKind.Sequential)] private struct Box { public int Left, Top, Right, Bottom; public override string ToString() => $"{Left},{Top} {Right - Left}x{Bottom - Top}"; }
 
         private static void Resizing()
@@ -344,6 +359,29 @@ namespace CicUsbSuite.Tests
             Check(hit(start.Left + 300, start.Top + 20) == 2, "title bar");
             foreach (var x in new[] { 24, 72, 120 }) Check(hit(start.Right - x, start.Top + 20) == 1, "button in the title bar");
             Check(hit(start.Left + 300, start.Top + 300) == 1, "page");
+
+            // A click leaves no mark around what was clicked, the Tab key does.
+            w.Activate();
+            settle();
+            Func<string, Tile> tile = key => MainWindow.Find<Tile>(w.Surface).First(t => Equals(t.Tag, key));
+            foreach (var key in new[] { "tabAbout", "language", "tabUninstall", "deleteApps", "tabInstall", "installCfw" })
+            {
+                var t = tile(key);
+                var middle = t.PointToScreen(new Point(t.ActualWidth / 2, t.ActualHeight / 2));
+                SetCursorPos((int)middle.X, (int)middle.Y);
+                settle();
+                mouse_event(2, 0, 0, 0, IntPtr.Zero);
+                mouse_event(4, 0, 0, 0, IntPtr.Zero);
+                settle();
+                if (key == "language") { keybd_event(0x1b, 0, 0, IntPtr.Zero); keybd_event(0x1b, 0, 2, IntPtr.Zero); settle(); continue; }
+                t = tile(key);
+                Check(t.IsKeyboardFocused, key + " was not clicked");
+                Check(!t.Marked, key + " is marked after a click");
+            }
+            keybd_event(9, 0, 0, IntPtr.Zero);
+            keybd_event(9, 0, 2, IntPtr.Zero);
+            settle();
+            Check(MainWindow.Find<Tile>(w.Surface).Count(t => t.Marked) == 1, "the Tab key shows no mark");
 
             SetWindowPos(window, IntPtr.Zero, 0, 0, 300, 200, 0x16);
             settle();

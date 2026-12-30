@@ -31,7 +31,8 @@ namespace CicUsbSuite
         public const string Name_ = "BMW CIC USB Suite by pyr097";
         internal const double W = 1120, H = 680, SmallestW = 900, SmallestH = 600;
 
-        private readonly GitHub hub = new GitHub(Path.Combine(Program.Folder, "downloads"));
+        internal static readonly string Downloads = Path.Combine(Program.Folder, "downloads");
+        private readonly GitHub hub = new GitHub(Downloads);
         private readonly CancellationTokenSource stop = new CancellationTokenSource();
         private readonly DispatcherTimer plugged = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         private bool writing;

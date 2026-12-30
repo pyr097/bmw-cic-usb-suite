@@ -212,7 +212,11 @@ namespace CicUsbSuite
         private static readonly ControlTemplate Bare = new ControlTemplate(typeof(Tile)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) };
 
         private readonly Border box;
-        private readonly Brush fill, edge;
+        private readonly Brush fill, edge, lineColour;
+        private readonly Border line;
+
+        /// <summary>The mark is for who uses the keyboard. A click also gives the focus, but it needs no mark.</summary>
+        internal bool Marked { get; private set; }
 
         /// <param name="key">Finds the same tile again after the page is drawn anew, to keep the keyboard focus.</param>
         public Tile(string key, string name, UIElement content, Kind kind, Action press, double height = Look.RowHeight)
@@ -231,8 +235,12 @@ namespace CicUsbSuite
             edge = on ? Look.Focus : Brushes.Transparent;
 
             var inner = new Grid();
-            if (kind == Kind.TabOpen)
-                inner.Children.Add(new Border { Height = 3, Background = Look.Hot, VerticalAlignment = VerticalAlignment.Bottom });
+            if (kind == Kind.Tab || kind == Kind.TabOpen)
+            {
+                line = new Border { Height = 3, Background = kind == Kind.TabOpen ? Look.Hot : Brushes.Transparent, VerticalAlignment = VerticalAlignment.Bottom };
+                lineColour = line.Background;
+                inner.Children.Add(line);
+            }
             var side = kind == Kind.Tab || kind == Kind.TabOpen || kind == Kind.Corner ? 0 : 19;
             inner.Children.Add(new Border { Padding = new Thickness(side, kind == Kind.Line || kind == Kind.Danger ? 11 : 0, side, kind == Kind.Line || kind == Kind.Danger ? 11 : 0), Child = content });
             box = new Border
@@ -262,10 +270,11 @@ namespace CicUsbSuite
         {
             base.OnPropertyChanged(e);
             if (box == null || !(e.Property == IsMouseOverProperty || e.Property == IsKeyboardFocusedProperty)) return;
-            box.Background = IsMouseOver && fill == Brushes.Transparent && box.BorderThickness.Left > 0 ? Look.Over : fill;
-            box.BorderBrush = IsKeyboardFocused ? Look.Focus : edge;
-            // Tabs have no border of their own: the focus shows as a line under them.
-            if (box.BorderThickness.Left == 0) box.Background = IsKeyboardFocused || (IsMouseOver && box.MinHeight <= 40) ? Look.Over : fill;
+            if (e.Property == IsKeyboardFocusedProperty)
+                Marked = IsKeyboardFocused && System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice;
+            if (line != null) { line.Background = Marked ? Look.Focus : lineColour; return; }
+            box.Background = IsMouseOver && fill == Brushes.Transparent ? Look.Over : fill;
+            box.BorderBrush = Marked ? Look.Focus : edge;
         }
     }
 
