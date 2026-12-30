@@ -2,8 +2,9 @@
 
 The section of a version becomes the text of its release on GitHub.
 
-## Next version
+## 1.5.1
 
+- CarPlay: the steps for the car say that a progress screen appears while it installs, as it does from CarPlay 2026.12.30.1 on.
 - The uninstall pages of Android Auto and CarPlay say what happens to the other one: it stays in the car, and installing it again afterwards is
   recommended, but not required.
 

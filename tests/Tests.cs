@@ -304,7 +304,7 @@ namespace CicUsbSuite.Tests
                     w.Releases[Product.Monitor.Repo] = release("v.0.9.7r1", "v.0.9.7 Release 1");
                     w.Releases[Product.XDrive.Repo] = release("v.0.8.5r1", "v.0.8.5 Release 1");
                     w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8-wifi6", "v.1.1.4rc8-wifi6");
-                    w.Releases[Product.CarPlay.Repo] = release("2026.12.30", "2026.12.30");
+                    w.Releases[Product.CarPlay.Repo] = release("2026.12.30.1", "2026.12.30.1");
                     set(w);
                     w.Render();
                     w.Content = null;

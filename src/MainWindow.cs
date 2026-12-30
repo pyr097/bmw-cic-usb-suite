@@ -725,7 +725,7 @@ namespace CicUsbSuite
             string insert = T("Insert the stick. A progress screen appears."), leave = T("Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.");
             if (Adding == Project.CarPlay)
                 return Finished(T("Stick ready"), T("On the stick"), AppNames(),
-                    new[] { start, T("Insert the stick in the USB port of the glovebox. There is no progress screen."), leave,
+                    new[] { start, T("Insert the stick in the USB port of the glovebox. A progress screen appears."), leave,
                         T("Take the stick out and connect the iPhone with a data cable. Open Multimedia > Apple CarPlay and choose Connect.") },
                     T("No CarPlay in the menu? The car needs REMOTE_HMI coded to active. For calls and Siri it also needs SVS. This stick cannot change coding."),
                     T(CarPlayNeeds), T("Android Auto can be in the same car, from its own stick. Only one of them runs at a time."));

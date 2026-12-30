@@ -73,7 +73,7 @@ Not every engine gives every value: the editor marks what yours does not have. A
 ## In the car
 
 1. Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).
-2. Insert the stick. A progress screen appears, but not with CarPlay. Use the USB port of the glovebox.
+2. Insert the stick. A progress screen appears. Use the USB port of the glovebox.
 3. Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.
 4. **CFW:** open **Settings > CFW** to see your apps.
    **Android Auto:** take the stick out, connect the phone with a cable, open **Multimedia > Android Auto** and choose **Connect**.
@@ -124,7 +124,7 @@ off, they stay in the car and come back if you install CFW again. The logs are a
 | **Full uninstaller** | **deleted** |
 
 **CarPlay** has one uninstaller. It copies the logs to the stick, in `CPLRECOVERY`, and removes CarPlay with its settings and paired phones. It shows no
-progress screen.
+progress screen in the car.
 
 **Android Auto and CarPlay in the same car?** Removing one leaves the other in the car. Installing the other one again afterwards is
 **recommended, but not required**.
