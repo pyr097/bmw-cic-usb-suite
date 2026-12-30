@@ -5,7 +5,7 @@
   to `CHANGELOG.md` in the same commit; it becomes the text of the release.
 - Keep the name `BMW-CIC-USB-Suite.exe` in the releases. The updater of older versions looks for it.
 - The ZIP names of the plugins are in `src/Stick.cs`. `copie_scr.sh` is written last, so that an unfinished stick does nothing in the car.
-- Making a stick always erases and formats it (FAT32, MBR, one partition), only after the user turned that on. Never list or format a drive that is not
+- Making a stick always erases and formats it (FAT32, MBR, one partition), only after the user ticked the box. Never list or format a drive that is not
   removable. **Save to the stick** in Screens only adds `CFW_DATA/n57-monitor/screens.txt` and erases nothing.
 - The Screens tab shows `editor.html?app` of the Live Monitor site. Change the editor there, not here: the app downloads it from `app.json`. WebView2 stays
   inside the exe, and the page may not go anywhere else.

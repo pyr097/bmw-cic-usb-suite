@@ -121,6 +121,30 @@ namespace CicUsbSuite
             }
         };
 
+        /// <summary>A box to tick, for something the user has to agree to, with its text at the right.</summary>
+        public static UIElement Agree(bool on, UIElement text)
+        {
+            var box = new Border
+            {
+                Width = 28, Height = 28, CornerRadius = new CornerRadius(5), BorderBrush = Danger, BorderThickness = new Thickness(2), Background = on ? Danger : Back,
+                Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center
+            };
+            if (on)
+            {
+                var tick = Shape("M1.500,7 L6.500,12 L16,1.500", 18, 14, DangerBack, 3);
+                tick.HorizontalAlignment = HorizontalAlignment.Center;
+                tick.VerticalAlignment = VerticalAlignment.Center;
+                box.Child = tick;
+            }
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            Grid.SetColumn(text, 1);
+            g.Children.Add(box);
+            g.Children.Add(text);
+            return g;
+        }
+
         /// <summary>One of several: only one is on.</summary>
         public static UIElement Choice(bool on) => new Border
         {

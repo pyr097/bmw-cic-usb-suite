@@ -17,7 +17,7 @@ One file for Windows 10 and 11. Download it and open it.
 - **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs, and **two for Android Auto**: one saves
   the logs, the other deletes them.
 - **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.
-- **Always a clean FAT32 stick**: the app erases and formats it every time, after you turn that on. **Everything on the stick is lost.**
+- **Always a clean FAT32 stick**: the app erases and formats it every time, after you agree to it. **Everything on the stick is lost.**
 - **Design your own screens** for Live Monitor in the **Screens** tab: the web editor, inside the app.
 - **Updates itself** with one press.
 - **A window that you can resize**: drag its edges, maximize it or snap it to a side of the screen.
@@ -29,7 +29,7 @@ One file for Windows 10 and 11. Download it and open it.
 1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
 2. Choose **CFW and plugins** or **Android Auto**. With CFW, turn **Live Monitor** and **xDrive** on or off.
 3. Insert a USB stick, up to 8 GB recommended, and choose it. **Copy what you want to keep to the PC first**, because the whole stick is erased.
-4. Turn on the red row that says so, and press **Erase and make stick** at the bottom right. Windows asks for permission to format. Wait until
+4. Tick the red box to agree to that, and press **Erase and make stick** at the bottom right. Windows asks for permission to format. Wait until
    the app says that the stick is ready.
 5. Follow the steps for the car on the last page.
 

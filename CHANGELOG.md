@@ -2,6 +2,11 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.4.1
+
+- The red warning about erasing the stick now has a **box to tick** instead of a switch, and says that you agree to it. **Erase and make stick** works
+  only after you tick it.
+
 ## 1.4.0
 
 - **New Screens tab**: design your own pages for Live Monitor inside the app, with the web editor. **Save to the stick** adds them to a FAT32

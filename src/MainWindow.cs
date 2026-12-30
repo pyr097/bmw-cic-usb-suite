@@ -624,8 +624,8 @@ namespace CicUsbSuite
 
             var title = Sides(Say(T("USB stick"), 15, Caption), Say(T("Up to 8 GB recommended"), 14, Muted));
             if (Drive == null) return Down(Under, title, box);
-            var warning = T("The whole stick {0} will be erased and formatted as FAT32. Everything on it is lost.", Drive.Letter + " " + Drive.Name);
-            return Down(Under, title, box, new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Sides(Say(warning, 16, null, true), Apart(Switch(EraseOk))), Tile.Kind.Danger,
+            var warning = T("I agree that everything on {0} will be erased and the stick formatted as FAT32.", Drive.Letter + " " + Drive.Name);
+            return Down(Under, title, box, new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Agree(EraseOk, Say(warning, 16, null, true)), Tile.Kind.Danger,
                 () => { EraseOk = !EraseOk; Render(); }, 64), Drive.FromCar ? Note(T("It holds logs or backups from the car. Copy them to the PC first if you want to keep them.")) : null);
         }
 
@@ -672,7 +672,7 @@ namespace CicUsbSuite
 
         private FrameworkElement MakeButton(bool uninstall)
         {
-            // Turning the switch on is the permission to erase.
+            // Ticking the box is the permission to erase.
             var button = Tile.Button("make", T(uninstall ? "Erase and make uninstall stick" : "Erase and make stick"), Tile.Kind.Danger, Drive != null && EraseOk ? () => Make(uninstall) : (Action)null);
             button.MinWidth = 240;
             button.Margin = new Thickness(24, 0, 0, 0);
