@@ -656,7 +656,7 @@ namespace CicUsbSuite
                     Credit(new Inline[] { Link("dertechnikfrea", "https://github.com/dertechnikfrea"), new Run(", "), Link("fcischele", "https://github.com/fcischele"), new Run(", "), Link("mjoliver", "https://github.com/mjoliver"),
                         new Run(", "), Link("wdijahah", "https://github.com/wdijahah") }, "", Link("Android Auto", me + "bmw-cic-androidauto/blob/main/CREDITS.md")),
                     Credit(new Inline[] { Link("LVGL", "https://lvgl.io"), new Run(", "), Link("Montserrat", "https://github.com/JulietaUla/Montserrat") }, T("Graphics library and font")))),
-                1.3);
+                1.1);
         }
 
         /// <summary>Who, and under it for what, with the links to it.</summary>
