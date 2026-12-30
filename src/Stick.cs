@@ -77,7 +77,7 @@ namespace CicUsbSuite
         public static readonly Product CarPlayUninstaller = new Product
         {
             Name = "CarPlay", Repo = "bmw-cic-mmi", File = Zip(@"^cic_cpl-recovery\.zip$"),
-            Paths = new[] { "copie_scr.sh", "LICENSE" }, Needs = new[] { "copie_scr.sh" }
+            Paths = new[] { "copie_scr.sh", "CPL/", "LICENSE", "AAPLUGIN-*" }, Needs = new[] { "copie_scr.sh", "CPL/cplsplash" }
         };
     }
 

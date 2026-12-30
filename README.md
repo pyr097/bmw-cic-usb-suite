@@ -123,8 +123,8 @@ off, they stay in the car and come back if you install CFW again. The logs are a
 | **Uninstaller** | copied to the stick, in `AALOGS` |
 | **Full uninstaller** | **deleted** |
 
-**CarPlay** has one uninstaller. It copies the logs to the stick, in `CPLRECOVERY`, and removes CarPlay with its settings and paired phones. It shows no
-progress screen in the car.
+**CarPlay** has one uninstaller. It copies the logs to the stick, in `CPLRECOVERY`, and removes CarPlay with its settings and paired phones. A
+progress screen appears in the car.
 
 **Android Auto and CarPlay in the same car?** Removing one leaves the other in the car. Installing the other one again afterwards is
 **recommended, but not required**.

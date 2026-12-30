@@ -258,7 +258,7 @@ namespace CicUsbSuite.Tests
             Console.WriteLine("        " + car.Count + " files, " + car.Sum(i => i.Size) / 1024 + " KB");
             var installer = GitHub.Sha256(Path.Combine(root, "copie_scr.sh"));
             Stick.Write(root, Stick.Plan(new[] { get(Product.CarPlayUninstaller) }), true, true, (a, b, c, d) => { }, CancellationToken.None);
-            Check(!Directory.Exists(Path.Combine(root, "CPL")) && GitHub.Sha256(Path.Combine(root, "copie_scr.sh")) != installer, "CarPlay uninstall stick");
+            Check(!Has(root, "CPL/CPPlugin.so") && !Directory.Exists(Path.Combine(root, "MFI")) && Has(root, "CPL/cplsplash") && GitHub.Sha256(Path.Combine(root, "copie_scr.sh")) != installer, "CarPlay uninstall stick");
             File.WriteAllText(Path.Combine(folder, "x.bin"), "damaged");
             Throws("There is no release on GitHub yet.", () => { try { hub.Latest("no-such-repo", true, CancellationToken.None).Wait(); } catch (AggregateException e) { throw e.InnerException; } });
             Directory.Delete(folder, true);
@@ -304,7 +304,7 @@ namespace CicUsbSuite.Tests
                     w.Releases[Product.Monitor.Repo] = release("v.0.9.7r1", "v.0.9.7 Release 1");
                     w.Releases[Product.XDrive.Repo] = release("v.0.8.5r1", "v.0.8.5 Release 1");
                     w.Releases[Product.AndroidAuto.Repo] = release("v.1.1.4rc8-wifi6", "v.1.1.4rc8-wifi6");
-                    w.Releases[Product.CarPlay.Repo] = release("2026.12.30.1", "2026.12.30.1");
+                    w.Releases[Product.CarPlay.Repo] = release("2026.12.30.2", "2026.12.30.2");
                     set(w);
                     w.Render();
                     w.Content = null;

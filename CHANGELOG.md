@@ -2,6 +2,10 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.5.2
+
+- For the new CarPlay uninstaller (CarPlay 2026.12.30.2): its **progress screen** goes on the stick too, and the steps for the car say that it appears.
+
 ## 1.5.1
 
 - CarPlay: the steps for the car say that a progress screen appears while it installs, as it does from CarPlay 2026.12.30.1 on.

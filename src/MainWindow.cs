@@ -710,7 +710,7 @@ namespace CicUsbSuite
             string start = T("Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).");
             if (Uninstalling && Removing == Project.CarPlay)
                 return Finished(T("Uninstall stick ready"), T("It removes"), Removed(),
-                    new[] { start, T("Insert the stick in the USB port of the glovebox. It first saves the logs to the stick, then removes CarPlay. There is no progress screen."), T("Leave it in until the screen restarts by itself.") },
+                    new[] { start, T("Insert the stick in the USB port of the glovebox. It first saves the logs to the stick, then removes CarPlay. A progress screen appears."), T("Leave it in until the screen restarts by itself.") },
                     T("Keep this stick apart from the install stick, so that you do not remove CarPlay by mistake."));
             if (Uninstalling && Removing == Project.AndroidAuto)
                 return Finished(T("Uninstall stick ready"), T("It removes"), Removed(),
