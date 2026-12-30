@@ -622,9 +622,10 @@ namespace CicUsbSuite
             var g = Sides(list, new Border { BorderBrush = Back, BorderThickness = new Thickness(1, 0, 0, 0), Child = refresh });
             var box = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Child = g };
 
-            if (Drive == null) return Group(T("USB stick"), box);
+            var title = Sides(Say(T("USB stick"), 15, Caption), Say(T("Up to 8 GB recommended"), 14, Muted));
+            if (Drive == null) return Down(Under, title, box);
             var warning = T("The whole stick {0} will be erased and formatted as FAT32. Everything on it is lost.", Drive.Letter + " " + Drive.Name);
-            return Group(T("USB stick"), box, new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Sides(Say(warning, 16, null, true), Apart(Switch(EraseOk))), Tile.Kind.Danger,
+            return Down(Under, title, box, new Tile("erase", warning + " " + (EraseOk ? "on" : "off"), Sides(Say(warning, 16, null, true), Apart(Switch(EraseOk))), Tile.Kind.Danger,
                 () => { EraseOk = !EraseOk; Render(); }, 64), Drive.FromCar ? Note(T("It holds logs or backups from the car. Copy them to the PC first if you want to keep them.")) : null);
         }
 

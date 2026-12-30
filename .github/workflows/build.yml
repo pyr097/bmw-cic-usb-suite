@@ -64,7 +64,13 @@ jobs:
       - name: Test
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\ T:\ U:\
+        run: dotnet run --project tests/Tests.csproj -c Release -p:Version=1.4.0 -- pictures R:\ S:\ T:\ U:\
+
+      - name: TEMP pictures in the log
+        if: always()
+        shell: bash
+        run: |
+          cd pictures; for f in en-screens-saved en-install en-working en-ready en-uninstall en-about en-install-auto en-uninstall-auto en-language ru-install en-install-900; do echo "@@$f.png"; base64 -w 4000 $f.png; echo "@@end"; done
 
       - name: The exe starts on its own
         shell: pwsh

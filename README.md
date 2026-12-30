@@ -28,7 +28,7 @@ One file for Windows 10 and 11. Download it and open it.
 
 1. Open **BMW-CIC-USB-Suite.exe**. The first start asks for the language.
 2. Choose **CFW and plugins** or **Android Auto**. With CFW, turn **Live Monitor** and **xDrive** on or off.
-3. Insert a USB stick and choose it. **Copy what you want to keep to the PC first**, because the whole stick is erased.
+3. Insert a USB stick, up to 8 GB recommended, and choose it. **Copy what you want to keep to the PC first**, because the whole stick is erased.
 4. Turn on the red row that says so, and press **Erase and make stick** at the bottom right. Windows asks for permission to format. Wait until
    the app says that the stick is ready.
 5. Follow the steps for the car on the last page.
@@ -91,6 +91,7 @@ The apps do not offer the same on every car. They hide what a car does not have,
 
 ## The stick
 
+- **Sticks up to 8 GB are recommended.**
 - **It is always erased and formatted as FAT32**, because the CIC reads nothing else. Photos, documents, the logs and backups of CFW and Android Auto
   (`CFWLOGS`, `CFWBACKUP`, `AALOGS`) and [settings files](https://github.com/pyr097/bmw-cic-androidauto/blob/main/docs/guide/settings.md) of
   Android Auto are lost too, so copy them to the PC first.

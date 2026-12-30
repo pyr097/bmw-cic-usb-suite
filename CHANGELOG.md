@@ -12,7 +12,7 @@ The section of a version becomes the text of its release on GitHub.
 - **The stick is now always erased and formatted as FAT32**, with one partition. Before, the app kept your files and formatted only
   if needed. **Everything on the stick is lost**, also logs and backups of CFW: copy them to the PC first. The app says so in red, and starts only after
   you turn that on.
-- Sticks larger than 32 GB work too: the first 32 GB are used.
+- Sticks up to 8 GB are recommended, and the app now says so. On sticks larger than 32 GB, the first 32 GB are used.
 - The smallest size of the window is 900 x 620.
 
 ## 1.3.1
