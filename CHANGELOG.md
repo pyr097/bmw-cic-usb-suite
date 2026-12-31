@@ -4,7 +4,8 @@ The section of a version becomes the text of its release on GitHub.
 
 ## 1.5.3
 
-- **Keeps no downloads on the PC.** The ZIPs are deleted when the app closes, also those of earlier versions. Making a stick now always needs internet.
+- **Keeps no downloads on the PC**: the ZIPs are deleted when the app closes, also those of earlier versions.
+- **New setting in About: Keep the downloads.** Turn it on to make a stick without internet, with the ZIPs you used last. It is off at first.
 - The folder `browser`, which WebView2 uses for the **Screens** tab, is emptied when the app closes. Only the settings and your work in the editor stay.
 
 ## 1.5.2

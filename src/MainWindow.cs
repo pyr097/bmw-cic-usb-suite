@@ -141,7 +141,7 @@ namespace CicUsbSuite
             Render();
             foreach (var repo in new[] { Product.Cfw.Repo, Product.Monitor.Repo, Product.XDrive.Repo, Product.AndroidAuto.Repo, Product.CarPlay.Repo })
             {
-                try { Releases[repo] = await hub.Latest(repo, stop.Token); }
+                try { Releases[repo] = await hub.Latest(repo, true, stop.Token); }
                 catch (SuiteException) { Unreachable = true; }
                 catch (Exception e) when (e is OperationCanceledException || e is IOException || e is UnauthorizedAccessException) { Unreachable = true; }
             }
@@ -186,7 +186,7 @@ namespace CicUsbSuite
             var assets = new Dictionary<Product, Asset>();
             foreach (var product in products)
             {
-                var release = await hub.Latest(product.Repo, stop.Token).ConfigureAwait(false);
+                var release = await hub.Latest(product.Repo, true, stop.Token).ConfigureAwait(false);
                 assets[product] = release.Find(product.File) ?? throw new SuiteException("The release on GitHub is not complete.");
                 _ = Dispatcher.BeginInvoke(new Action(() => Releases[product.Repo] = release));
             }
@@ -199,6 +199,7 @@ namespace CicUsbSuite
                 var start = before;
                 Report(0, start / all, T("Downloading {0}", product.Name));
                 var zip = await hub.Get(asset, n => Report(0, (start + n) / all, null), stop.Token).ConfigureAwait(false);
+                hub.Forget(product.File, zip);
                 zips.Add(new KeyValuePair<Product, string>(product, zip));
                 before += asset.Size;
             }
@@ -408,7 +409,9 @@ namespace CicUsbSuite
             colour = Danger;
             if (Unreachable) return T("No internet");
             colour = Good;
-            return T("Ready");
+            if (!Releases.Values.Any(r => r.Offline)) return T("Ready");
+            colour = Caption;
+            return T("No internet, using the saved copies");
         }
 
         private FrameworkElement Middle()
@@ -769,12 +772,15 @@ namespace CicUsbSuite
             var updates = new Border { MinHeight = RowHeight, Padding = new Thickness(20, 12, 12, 12), Child = Sides(Named(version, status, newer ? Caption : null), Apart(update)) };
 
             Tile language = null;
-            language = new Tile("language", T("Language") + ", " + Names[Index], Sides(Say(Names[Index]), Apart(Arrow())), Tile.Kind.Line,
+            language = new Tile("language", T("Language") + ", " + Names[Index], Sides(Named(T("Language"), Names[Index]), Apart(Arrow())), Tile.Kind.Line,
                 () => Choose(language, Names, Index, i => { Lang.Show(i); Save(); Render(); }), 60);
+            var keep = new Tile("keep", T("Keep the downloads") + ", " + (Keep.On ? "on" : "off"),
+                Sides(Named(T("Keep the downloads"), T("To make a stick without internet. Otherwise they are deleted when the app closes.")), Apart(Switch(Keep.On))),
+                Tile.Kind.Line, () => { Keep.On = !Keep.On; Render(); });
 
             const string me = "https://github.com/pyr097/", original = "https://github.com/josemalm32/";
             return Halves(
-                Down(Between, Group(T("Updates"), Card(updates), Up == Update.Failed ? Note(T(Problem)) : null), Group(T("Language"), Card(language)), License()),
+                Down(Between, Group(T("Updates"), Card(updates), Up == Update.Failed ? Note(T(Problem)) : null), Group(T("Settings"), Card(language, keep)), License()),
                 Group(T("Credits"), Card(
                     Credit(new Inline[] { Link("josemalm32", original.TrimEnd('/')) }, T("original projects"), Link("CFW", original + "cic-plugin-framework"), Link("Live Monitor", original + "cic-live-monitor"),
                         Link("xDrive", original + "cic-xdrive"), Link("BMW Diagnostics", original + "cic-bmw-diagnostics"), Link("Android Auto", original + "bmw-cic-androidauto")),

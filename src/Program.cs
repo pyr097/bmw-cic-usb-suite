@@ -43,7 +43,7 @@ namespace CicUsbSuite
                 }
                 Updater.CleanUp();
                 new Application().Run(new MainWindow());
-                Updater.Tidy(MainWindow.Downloads, 10);
+                Updater.Tidy(MainWindow.Downloads, Keep.On, 10);
                 Editor.Tidy(Editor.Data);
                 single.ReleaseMutex();
             }
@@ -69,7 +69,7 @@ namespace CicUsbSuite
         /// <summary>The newer release, or null when this is the latest version.</summary>
         public static async Task<Release> Check(GitHub hub, CancellationToken stop)
         {
-            var release = await hub.Latest(Repo, stop);
+            var release = await hub.Latest(Repo, false, stop);
             return IsNewer(release.Version, Current) ? release : null;
         }
 
@@ -111,16 +111,18 @@ namespace CicUsbSuite
         public static void CleanUp()
         {
             // What an earlier run could not take away, for example because the PC was turned off.
-            Tidy(MainWindow.Downloads, 1);
+            Tidy(MainWindow.Downloads, Keep.On, 1);
             var left = new[] { Old, Exe + ".new" }.Where(File.Exists).ToArray();
             if (left.Length > 0) Task.Run(() => { foreach (var file in left) Delete(file, 10, 500); });
         }
 
-        /// <summary>Nothing that was downloaded is needed again: the next stick gets the newest versions.</summary>
-        internal static void Tidy(string downloads, int tries)
+        /// <summary>Takes away the downloads. If the user keeps them, only those that were cut off and the exe of an update.</summary>
+        internal static void Tidy(string downloads, bool keep, int tries)
         {
             if (!Directory.Exists(downloads)) return;
-            foreach (var file in Directory.GetFiles(downloads)) Delete(file, tries, 100);
+            foreach (var file in Directory.GetFiles(downloads))
+                if (!keep || file.EndsWith(".part", StringComparison.OrdinalIgnoreCase) || File_.IsMatch(Path.GetFileName(file))) Delete(file, tries, 100);
+            if (keep) return;
             try { Directory.Delete(downloads); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

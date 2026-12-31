@@ -319,12 +319,12 @@ namespace CicUsbSuite
             catch (InvalidOperationException) { }
             foreach (var item in Directory.GetFileSystemEntries(root).Concat(Directory.Exists(profile) ? Directory.GetFileSystemEntries(profile) : new string[0]))
             {
-                if (item == profile || Keep.Contains(Path.GetFileName(item))) continue;
+                if (item == profile || Stays.Contains(Path.GetFileName(item))) continue;
                 try { if (Directory.Exists(item)) Directory.Delete(item, true); else File.Delete(item); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
         }
-        private static readonly string[] Keep = { "Local State", "Preferences", "Secure Preferences", "Local Storage" };
+        private static readonly string[] Stays = { "Local State", "Preferences", "Secure Preferences", "Local Storage" };
     }
 }

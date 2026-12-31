@@ -12,7 +12,7 @@ One file for Windows 10 and 11. Download it and open it.
 
 ## Highlights
 
-- **Always the latest versions**, straight from the releases on GitHub. Making a stick needs internet.
+- **Always the latest versions**, straight from the releases on GitHub. Turn on **Keep the downloads** in About to make a stick without internet too.
 - **Choose what you want**: CFW alone, or with Live Monitor, xDrive or both, Android Auto, or CarPlay.
 - **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs, and **two for Android Auto**: one saves
   the logs, the other deletes them. **One for CarPlay**, which saves the logs.
@@ -145,7 +145,8 @@ sizes, and the real window is resized and maximized. In the real editor a design
 ## What it keeps on the PC
 
 The language, your screens and, once you open **Screens**, the editor (about 1 MB) and what it remembers, in
-`%LOCALAPPDATA%\BMW CIC USB Suite`. The downloads and the temporary files of WebView2 are deleted when the app closes. To remove everything, delete that folder and the exe. The app
+`%LOCALAPPDATA%\BMW CIC USB Suite`. The downloads (about 9 MB)
+and the temporary files of WebView2 are deleted when the app closes. With **About > Keep the downloads** on, the latest ZIPs stay, for use without internet. To remove everything, delete that folder and the exe. The app
 only connects to GitHub. WebView2 is part of Windows, and may contact Microsoft by itself.
 
 ## Building
