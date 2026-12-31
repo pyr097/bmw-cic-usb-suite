@@ -140,7 +140,7 @@ downloads it, checks it and asks only for a restart. A new version of CFW, of a 
 
 GitHub builds and tests every change on Windows: the current releases are written to a virtual FAT32 disk and compared, virtual disks are
 erased and formatted, also from exFAT, NTFS, GPT and two partitions, every page is drawn in every language and three
-sizes, and the real window is resized and maximized. In the real editor a design is chosen and saved to a virtual disk. **The app has not been tried with a real stick or in a car yet.**
+sizes, and the real window is resized and maximized. In the real editor a design is chosen and saved to a virtual disk. **The app is also tested with real sticks and in a car.**
 
 ## What it keeps on the PC
 
