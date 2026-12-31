@@ -205,6 +205,8 @@ namespace CicUsbSuite
         }
 
         private const string Host = "editor.usb-suite.example"; // a name that never exists on the internet
+        public static string Data => Path.Combine(Program.Folder, "browser");
+        private static uint process; // of the browser that was opened last
         private WebView2 Web;
         private TaskCompletionSource<string> asked;
         private string language;
@@ -227,13 +229,14 @@ namespace CicUsbSuite
                 CoreWebView2Environment.GetAvailableBrowserVersionString();
                 var folder = await Task.Run(() => Site.Update(stop));
                 if (folder == null) { Set(State.NoInternet); return; }
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Folder, "browser"));
+                var environment = await CoreWebView2Environment.CreateAsync(null, Data);
                 Close();
                 Web = new WebView2 { DefaultBackgroundColor = Color.FromArgb(7, 17, 25) };
                 Child = Web;
                 await Web.EnsureCoreWebView2Async(environment);
                 stop.ThrowIfCancellationRequested();
                 var core = Web.CoreWebView2;
+                process = core.BrowserProcessId;
                 core.Settings.AreDevToolsEnabled = core.Settings.AreDefaultContextMenusEnabled = core.Settings.IsStatusBarEnabled = core.Settings.IsZoomControlEnabled =
                     core.Settings.AreBrowserAcceleratorKeysEnabled = core.Settings.IsPasswordAutosaveEnabled = core.Settings.IsGeneralAutofillEnabled = false;
                 core.SetVirtualHostNameToFolderMapping(Host, folder, CoreWebView2HostResourceAccessKind.DenyCors);
@@ -298,5 +301,30 @@ namespace CicUsbSuite
         }
 
         public void Dispose() { Close(); Now = State.Off; }
+
+        /// <summary>WebView2 fills its folder with things it can make again. Only what the web editor remembers stays.</summary>
+        internal static void Tidy(string data)
+        {
+            var root = Path.Combine(data, "EBWebView");
+            var profile = Path.Combine(root, "Default");
+            if (!Directory.Exists(root)) return;
+            try
+            {
+                // It still saves for a moment after the window is gone.
+                if (process != 0)
+                    using (var browser = System.Diagnostics.Process.GetProcessById((int)process))
+                        if (!browser.WaitForExit(5000)) return;
+            }
+            catch (ArgumentException) { } // it has ended
+            catch (InvalidOperationException) { }
+            foreach (var item in Directory.GetFileSystemEntries(root).Concat(Directory.Exists(profile) ? Directory.GetFileSystemEntries(profile) : new string[0]))
+            {
+                if (item == profile || Keep.Contains(Path.GetFileName(item))) continue;
+                try { if (Directory.Exists(item)) Directory.Delete(item, true); else File.Delete(item); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        private static readonly string[] Keep = { "Local State", "Preferences", "Secure Preferences", "Local Storage" };
     }
 }

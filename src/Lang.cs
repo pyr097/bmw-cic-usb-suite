@@ -82,7 +82,6 @@ namespace CicUsbSuite
             ["Ready"] = new[] { "Listo", "Bereit", "Prêt", "Pronto", "Gereed", "Pronto", "Gotowe", "Готово" },
             ["Insert a USB stick"] = new[] { "Inserta un USB", "USB-Stick einstecken", "Insérez une clé USB", "Inserisci una chiavetta", "Plaats een USB-stick", "Insira uma pen USB", "Włóż pendrive", "Вставьте флешку" },
             ["Getting the versions..."] = new[] { "Buscando versiones...", "Versionen werden geladen...", "Recherche des versions...", "Ricerca versioni...", "Versies ophalen...", "A procurar versões...", "Sprawdzanie wersji...", "Поиск версий..." },
-            ["No internet, using the saved copies"] = new[] { "Sin internet, se usan las copias guardadas", "Kein Internet, gespeicherte Kopien", "Pas d'internet, copies enregistrées", "Niente internet, uso le copie salvate", "Geen internet, opgeslagen kopieën gebruikt", "Sem internet, a usar as cópias guardadas", "Brak internetu, używam zapisanych kopii", "Нет интернета, используются сохранённые копии" },
             ["No internet"] = new[] { "Sin internet", "Kein Internet", "Pas d'internet", "Niente internet", "Geen internet", "Sem internet", "Brak internetu", "Нет интернета" },
 
             ["Working..."] = new[] { "Trabajando...", "In Arbeit...", "En cours...", "In corso...", "Bezig...", "A trabalhar...", "Praca...", "Выполняется..." },

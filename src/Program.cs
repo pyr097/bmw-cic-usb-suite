@@ -44,6 +44,7 @@ namespace CicUsbSuite
                 Updater.CleanUp();
                 new Application().Run(new MainWindow());
                 Updater.Tidy(MainWindow.Downloads, 10);
+                Editor.Tidy(Editor.Data);
                 single.ReleaseMutex();
             }
             return 0;
@@ -68,7 +69,7 @@ namespace CicUsbSuite
         /// <summary>The newer release, or null when this is the latest version.</summary>
         public static async Task<Release> Check(GitHub hub, CancellationToken stop)
         {
-            var release = await hub.Latest(Repo, false, stop);
+            var release = await hub.Latest(Repo, stop);
             return IsNewer(release.Version, Current) ? release : null;
         }
 
@@ -109,17 +110,20 @@ namespace CicUsbSuite
 
         public static void CleanUp()
         {
+            // What an earlier run could not take away, for example because the PC was turned off.
             Tidy(MainWindow.Downloads, 1);
             var left = new[] { Old, Exe + ".new" }.Where(File.Exists).ToArray();
             if (left.Length > 0) Task.Run(() => { foreach (var file in left) Delete(file, 10, 500); });
         }
 
-        /// <summary>Takes away what is not needed again: downloads that were cut off and the exe of an update. The latest ZIPs stay, for use without internet.</summary>
+        /// <summary>Nothing that was downloaded is needed again: the next stick gets the newest versions.</summary>
         internal static void Tidy(string downloads, int tries)
         {
             if (!Directory.Exists(downloads)) return;
-            foreach (var file in Directory.GetFiles(downloads))
-                if (file.EndsWith(".part", StringComparison.OrdinalIgnoreCase) || File_.IsMatch(Path.GetFileName(file))) Delete(file, tries, 100);
+            foreach (var file in Directory.GetFiles(downloads)) Delete(file, tries, 100);
+            try { Directory.Delete(downloads); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         /// <summary>A file that was in use a moment ago may need another try.</summary>

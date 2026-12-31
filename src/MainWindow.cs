@@ -141,7 +141,7 @@ namespace CicUsbSuite
             Render();
             foreach (var repo in new[] { Product.Cfw.Repo, Product.Monitor.Repo, Product.XDrive.Repo, Product.AndroidAuto.Repo, Product.CarPlay.Repo })
             {
-                try { Releases[repo] = await hub.Latest(repo, true, stop.Token); }
+                try { Releases[repo] = await hub.Latest(repo, stop.Token); }
                 catch (SuiteException) { Unreachable = true; }
                 catch (Exception e) when (e is OperationCanceledException || e is IOException || e is UnauthorizedAccessException) { Unreachable = true; }
             }
@@ -186,7 +186,7 @@ namespace CicUsbSuite
             var assets = new Dictionary<Product, Asset>();
             foreach (var product in products)
             {
-                var release = await hub.Latest(product.Repo, true, stop.Token).ConfigureAwait(false);
+                var release = await hub.Latest(product.Repo, stop.Token).ConfigureAwait(false);
                 assets[product] = release.Find(product.File) ?? throw new SuiteException("The release on GitHub is not complete.");
                 _ = Dispatcher.BeginInvoke(new Action(() => Releases[product.Repo] = release));
             }
@@ -199,7 +199,6 @@ namespace CicUsbSuite
                 var start = before;
                 Report(0, start / all, T("Downloading {0}", product.Name));
                 var zip = await hub.Get(asset, n => Report(0, (start + n) / all, null), stop.Token).ConfigureAwait(false);
-                hub.Forget(product.File, zip);
                 zips.Add(new KeyValuePair<Product, string>(product, zip));
                 before += asset.Size;
             }
@@ -409,9 +408,7 @@ namespace CicUsbSuite
             colour = Danger;
             if (Unreachable) return T("No internet");
             colour = Good;
-            if (!Releases.Values.Any(r => r.Offline)) return T("Ready");
-            colour = Caption;
-            return T("No internet, using the saved copies");
+            return T("Ready");
         }
 
         private FrameworkElement Middle()

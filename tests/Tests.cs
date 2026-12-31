@@ -221,7 +221,7 @@ namespace CicUsbSuite.Tests
             var hub = new GitHub(folder, Environment.GetEnvironmentVariable("GITHUB_TOKEN"));
             Func<Product, KeyValuePair<Product, string>> get = p =>
             {
-                var release = hub.Latest(p.Repo, false, CancellationToken.None).Result;
+                var release = hub.Latest(p.Repo, CancellationToken.None).Result;
                 var asset = release.Find(p.File);
                 Check(asset?.Sha256 != null, p.Name + ": no file or no checksum");
                 Console.WriteLine("        " + p.Name + " " + release.Label + "  " + asset.Name);
@@ -260,7 +260,7 @@ namespace CicUsbSuite.Tests
             Stick.Write(root, Stick.Plan(new[] { get(Product.CarPlayUninstaller) }), true, true, (a, b, c, d) => { }, CancellationToken.None);
             Check(!Has(root, "CPL/CPPlugin.so") && !Directory.Exists(Path.Combine(root, "MFI")) && Has(root, "CPL/cplsplash") && GitHub.Sha256(Path.Combine(root, "copie_scr.sh")) != installer, "CarPlay uninstall stick");
             File.WriteAllText(Path.Combine(folder, "x.bin"), "damaged");
-            Throws("There is no release on GitHub yet.", () => { try { hub.Latest("no-such-repo", true, CancellationToken.None).Wait(); } catch (AggregateException e) { throw e.InnerException; } });
+            Throws("There is no release on GitHub yet.", () => { try { hub.Latest("no-such-repo", CancellationToken.None).Wait(); } catch (AggregateException e) { throw e.InnerException; } });
             Directory.Delete(folder, true);
         }
 
@@ -461,9 +461,20 @@ namespace CicUsbSuite.Tests
             var folder = Temp();
             foreach (var name in new[] { "CFW-0.12.4-usb.zip", "CFW-0.12.4-usb.zip.part", "BMW-CIC-USB-Suite.exe", "BMW-CIC-USB-Suite.exe.part", "cic-xdrive.json" }) File.WriteAllText(Path.Combine(folder, name), "x");
             Updater.Tidy(folder, 1);
-            var left = string.Join(" ", Directory.GetFiles(folder).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal));
-            Check(left == "CFW-0.12.4-usb.zip cic-xdrive.json", left);
-            Updater.Tidy(Path.Combine(folder, "none"), 1);
+            Check(!Directory.Exists(folder), "the downloads are still there");
+            Updater.Tidy(folder, 1);
+
+            folder = Temp();
+            foreach (var name in new[] { "Local State", "ShaderCache/a", "Default/Preferences", "Default/Local Storage/leveldb/1.log", "Default/Cache/b", "Default/History" })
+            {
+                var file = Path.Combine(folder, "EBWebView", name);
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                File.WriteAllText(file, "x");
+            }
+            Editor.Tidy(folder);
+            var left = string.Join(", ", Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal));
+            Check(left == "1.log, Local State, Preferences", left);
+            Editor.Tidy(Path.Combine(folder, "none"));
             Directory.Delete(folder, true);
         }
 

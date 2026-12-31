@@ -91,6 +91,32 @@ jobs:
           for ($j = 0; $j -lt 30 -and -not (Find 'Design your screens'); $j++) { Start-Sleep 1 }
           if (-not (Find 'Design your screens')) { throw 'The editor shows nothing' }
           "The editor opened after $($i + $j) s"
+          function Sizes($when) {
+            "$when, MB:"
+            Get-ChildItem $data, "$data\browser\EBWebView", "$data\browser\EBWebView\Default" | ForEach-Object {
+              $size = (Get-ChildItem $_ -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB
+              if ($_ -is [IO.FileInfo]) { $size = $_.Length / 1MB }
+              if ($size -ge 0.1) { '  {0,6:N1}  {1}' -f $size, $_.FullName.Substring($data.Length + 1) }
+            }
+          }
+          Start-Sleep 20
+          Sizes 'While the app is open'
+          $null = $p.CloseMainWindow()
+          if (-not $p.WaitForExit(20000)) { throw 'It did not close' }
+          Sizes 'After it closed'
+          if (Test-Path "$data\downloads") { throw 'The downloads are still there' }
+          if (-not (Test-Path "$data\browser\EBWebView\Default\Local Storage")) { throw 'The editor forgot its work' }
+          $size = (Get-ChildItem "$data\browser" -Recurse -File -Force | Measure-Object Length -Sum).Sum
+          if ($size -gt 3MB) { throw "The data of WebView2 is still $size bytes" }
+          # What stays is enough to open it again.
+          $p = Start-Process "$folder\BMW-CIC-USB-Suite.exe" -PassThru
+          Start-Sleep 8
+          $p.Refresh()
+          $window = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+          Press 'Screens'
+          for ($j = 0; $j -lt 60 -and -not (Find 'Design your screens'); $j++) { Start-Sleep 1 }
+          if (-not (Find 'Design your screens')) { throw 'The editor does not open a second time' }
+          "The editor opened again after $j s"
           Stop-Process $p
           Get-Item "$folder\*" | Select-Object Name, Length
 

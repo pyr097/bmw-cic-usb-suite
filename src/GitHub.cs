@@ -38,9 +38,6 @@ namespace CicUsbSuite
         [DataMember(Name = "name")] public string Name;
         [DataMember(Name = "assets")] public List<Asset> Assets;
 
-        /// <summary>True when GitHub could not be reached and this is the copy of an earlier run.</summary>
-        public bool Offline;
-
         /// <summary>"0.12.4 Release 1" out of "v.0.12.4 Release 1", or out of the tag.</summary>
         public string Label
         {
@@ -67,7 +64,7 @@ namespace CicUsbSuite
         public Asset Find(Regex name) => Assets?.FirstOrDefault(a => a.Name != null && name.IsMatch(a.Name));
     }
 
-    /// <summary>Latest releases and their files, with a copy on the PC for use without internet.</summary>
+    /// <summary>Latest releases and their files. The files stay on the PC only until the app closes.</summary>
     internal sealed class GitHub
     {
         private const string Owner = "pyr097";
@@ -79,16 +76,14 @@ namespace CicUsbSuite
         public GitHub(string cacheFolder, string token = null)
         {
             cache = cacheFolder;
-            Directory.CreateDirectory(cache);
             http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("BMW-CIC-USB-Suite");
             if (token != null) http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
         /// <summary>The release marked as latest. Drafts and pre-releases are never returned by GitHub here.</summary>
-        public async Task<Release> Latest(string repo, bool allowOffline, CancellationToken stop)
+        public async Task<Release> Latest(string repo, CancellationToken stop)
         {
-            var copy = Path.Combine(cache, repo + ".json");
             byte[] json;
             try
             {
@@ -102,18 +97,10 @@ namespace CicUsbSuite
                         json = await answer.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                     }
                 }
-                var release = Parse(json);
-                File.WriteAllBytes(copy, json);
-                return release;
+                return Parse(json);
             }
             catch (Exception e) when (Network(e) && !stop.IsCancellationRequested)
             {
-                if (allowOffline && File.Exists(copy))
-                {
-                    var release = Parse(File.ReadAllBytes(copy));
-                    release.Offline = true;
-                    return release;
-                }
                 throw new SuiteException("GitHub cannot be reached. Check the internet connection and try again.", e);
             }
         }
@@ -130,6 +117,7 @@ namespace CicUsbSuite
         /// <summary>Path of the file on the PC. It is only downloaded when there is no good copy yet.</summary>
         public async Task<string> Get(Asset asset, Action<long> received, CancellationToken stop)
         {
+            Directory.CreateDirectory(cache);
             var file = Path.Combine(cache, Path.GetFileName(asset.Name));
             if (Good(file, asset)) { received(asset.Size); return file; }
 
@@ -191,13 +179,6 @@ namespace CicUsbSuite
         }
 
         public static string Hex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
-
-        /// <summary>Drops the files of earlier versions of the same download.</summary>
-        public void Forget(Regex name, string keep)
-        {
-            foreach (var file in Directory.GetFiles(cache))
-                if (name.IsMatch(Path.GetFileName(file)) && !string.Equals(file, keep, StringComparison.OrdinalIgnoreCase)) Remove(file);
-        }
 
         private static void Remove(string file)
         {
