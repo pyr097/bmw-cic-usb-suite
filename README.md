@@ -13,7 +13,7 @@ One file for Windows 10 and 11. Download it and open it.
 ## Highlights
 
 - **Always the latest versions**, straight from the releases on GitHub. Turn on **Keep the downloads** in About to make a stick without internet too.
-- **Choose what you want**: CFW alone, or with Live Monitor (which brings Diagnostics and Service), xDrive or both, Android Auto, or CarPlay.
+- **Choose what you want**: CFW alone, or with Live Monitor (the plugins Performance, Diagnostics and Service), xDrive or both, Android Auto, or CarPlay.
 - **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs, and **two for Android Auto**: one saves
   the logs, the other deletes them. **One for CarPlay**, which saves the logs.
 - **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.
@@ -63,12 +63,12 @@ The **Screens** tab has the [web editor](https://pyr097.github.io/cic-live-monit
 1. Choose your engine and a design, and change what you like. The app remembers your work.
 2. Press **Save to the stick**. It only adds one file and erases nothing, but the stick has to be FAT32. **Save as a file** keeps a copy on the PC.
    Or make a new stick: with Live Monitor on, **Install** has a **My screens** switch that puts them on it.
-3. In the car, open **Live Monitor > Settings > Import screens from USB**.
+3. In the car, open **Performance > Settings > Import screens from USB**.
 
 The editor is downloaded the first time and updates itself. After that it also works without internet. It needs **WebView2** from Microsoft, which
 Windows 11 and most PCs with Windows 10 have. If it is missing, the tab says where to get it; the rest of the app works without it.
 
-Not every engine gives every value: the editor marks what yours does not have. Alerts are for Live Monitor too, and are saved with the screens.
+Not every engine gives every value: the editor marks what yours does not have. Alerts are for Performance too, and are saved with the screens.
 
 ## In the car
 

@@ -438,7 +438,7 @@ namespace CicUsbSuite
                 case Page.Uninstall: return Sides(Note(What()), MakeButton(true));
                 case Page.Screens:
                     var ready = Editor.Now == CicUsbSuite.Editor.State.Ready && Editor.Some;
-                    var note = Note(NotSaved != "" ? T(NotSaved) : Saved != "" ? T("In the car, open Live Monitor > Settings > Import screens from USB.")
+                    var note = Note(NotSaved != "" ? T(NotSaved) : Saved != "" ? T("In the car, open Performance > Settings > Import screens from USB.")
                         : Drive == null ? T("Insert a USB stick") : !Drive.Fat32 ? T("Make this stick first, in Install.") : T("{0} on {1}", T("My screens"), Drive.Letter + " " + Drive.Name));
                     if (NotSaved != "") note.Foreground = Danger;
                     var buttons = Across(12, Second("saveFile", T("Save as a file"), ready ? SaveFile : (Action)null), First("saveStick", T("Save to the stick"), ready && Drive != null && Drive.Fat32 ? SaveStick : (Action)null));
@@ -503,7 +503,7 @@ namespace CicUsbSuite
             Group(T("Apps"), Card(Row(Named("CFW", VersionOf(Product.Cfw)), Say(T("Always included"), 14, Muted)),
                 App(Product.Monitor, "", Monitor, () => Monitor = !Monitor),
                 App(Product.XDrive, T("only for cars with xDrive"), XDrive, () => XDrive = !XDrive),
-                Monitor && Mine.Text != "" ? new Tile("mine", T("My screens") + ", " + (WithMine ? "on" : "off"), Sides(Named(T("My screens"), Mine.Names == "" ? T("for Live Monitor") : Mine.Names), Apart(Switch(WithMine))),
+                Monitor && Mine.Text != "" ? new Tile("mine", T("My screens") + ", " + (WithMine ? "on" : "off"), Sides(Named(T("My screens"), Mine.Names == "" ? T("for Performance") : Mine.Names), Apart(Switch(WithMine))),
                     Tile.Kind.Line, () => { WithMine = !WithMine; Render(); }) : null)));
 
         private const string Other = "If {0} is installed too, it stays in the car. Installing it again afterwards is recommended, but not required.";
@@ -735,7 +735,7 @@ namespace CicUsbSuite
                     T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
                     T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano or T600UB Nano."));
             return Finished(T("Stick ready"), T("On the stick"), AppNames(),
-                new[] { start, insert, leave, T("Open Settings > CFW to see your apps."), PutMine ? T("For your screens, open Live Monitor > Settings > Import screens from USB.") : null }.Where(l => l != null).ToArray(),
+                new[] { start, insert, leave, T("Open Settings > CFW to see your apps."), PutMine ? T("For your screens, open Performance > Settings > Import screens from USB.") : null }.Where(l => l != null).ToArray(),
                 T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
                 XDrive ? T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CFW.") : null);
         }

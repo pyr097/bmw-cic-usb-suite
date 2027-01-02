@@ -4,8 +4,9 @@ The section of a version becomes the text of its release on GitHub.
 
 ## 1.5.4
 
-- **Live Monitor is three plugins now**: Live Monitor, Diagnostics and Service, all in one ZIP from 0.9.7 Release 11 on. With Live Monitor chosen, all three go on the stick.
-  Earlier versions of this app copy only Live Monitor from that ZIP.
+- **Live Monitor is three plugins now**: Performance (the one called Live Monitor until now), Diagnostics and Service, all in one ZIP from 0.9.7 Release 11 on.
+  With Live Monitor chosen, all three go on the stick. Earlier versions of this app copy only the first one.
+- The texts about your own screens say **Performance**, its new name in the car.
 
 ## 1.5.3
 
