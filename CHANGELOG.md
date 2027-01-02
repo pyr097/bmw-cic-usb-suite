@@ -2,6 +2,12 @@
 
 The section of a version becomes the text of its release on GitHub.
 
+## 1.5.5
+
+- **The pages stand in the middle of the window** instead of at its top, in every window size.
+- The steps for the car say **Settings > CIC Plugins**, the new name of CFW in the BMW menu from CFW 0.12.7 Release 6 on. Earlier versions of CFW are
+  still under **Settings > CFW**.
+
 ## 1.5.4
 
 - **Live Monitor is three plugins now**: Performance (the one called Live Monitor until now), Diagnostics and Service, all in one ZIP from 0.9.7 Release 11 on.
