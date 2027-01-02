@@ -320,8 +320,10 @@ namespace CicUsbSuite
             var at = Pages != null && shown == Now ? Pages.VerticalOffset : 0;
             shown = Now;
             var middle = Middle();
-            middle.VerticalAlignment = VerticalAlignment.Top;
-            Pages = Scroll(Space(middle, Between, Between));
+            // In the middle between the bars. What is higher than the window begins at the top and scrolls.
+            var whole = Space(middle, Between, Between);
+            whole.VerticalAlignment = VerticalAlignment.Center;
+            Pages = Scroll(whole);
             page.Children.Add(Pages);
 
             Layer.Children.Clear();
@@ -596,7 +598,7 @@ namespace CicUsbSuite
             buttons.Add(Second("browser", T("Open in the browser"), () => Look.Open(CicUsbSuite.Site.Address + "editor.html")));
             buttons.Add(First("editorAgain", T("Try again"), again));
             var page = Down(Between, Down(Under, Big(title), Note(text)), Across(12, buttons.ToArray()));
-            page.HorizontalAlignment = HorizontalAlignment.Left;
+            page.HorizontalAlignment = HorizontalAlignment.Center;
             return page;
         }
 
@@ -735,9 +737,9 @@ namespace CicUsbSuite
                     T("No Android Auto in the menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
                     T("Needs a CIC HIGH. Wireless is experimental and needs a TP-Link Archer T2UB Nano or T600UB Nano."));
             return Finished(T("Stick ready"), T("On the stick"), AppNames(),
-                new[] { start, insert, leave, T("Open Settings > CFW to see your apps."), PutMine ? T("For your screens, open Performance > Settings > Import screens from USB.") : null }.Where(l => l != null).ToArray(),
-                T("No CFW menu? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
-                XDrive ? T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CFW.") : null);
+                new[] { start, insert, leave, T("Open Settings > CIC Plugins to see your apps."), PutMine ? T("For your screens, open Performance > Settings > Import screens from USB.") : null }.Where(l => l != null).ToArray(),
+                T("No CIC Plugins in the settings? The car needs REMOTE_HMI coded to active. This stick cannot change coding."),
+                XDrive ? T("xDrive 0.9 already in the car? Its number is higher, so install this one from Settings > CIC Plugins.") : null);
         }
 
         private static FrameworkElement Finished(string title, string group, string what, string[] steps, params string[] notes) => Halves(
@@ -751,7 +753,7 @@ namespace CicUsbSuite
             var page = Down(Between, Big(T("Stick not finished")), Group(T("What happened"), message,
                 Note(T("Do not use this stick in the car until it is finished.")), string.IsNullOrEmpty(Detail) ? null : Note(Detail)));
             page.MaxWidth = 720;
-            page.HorizontalAlignment = HorizontalAlignment.Left;
+            page.HorizontalAlignment = HorizontalAlignment.Center;
             return page;
         }
 

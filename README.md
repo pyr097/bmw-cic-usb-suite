@@ -75,7 +75,7 @@ Not every engine gives every value: the editor marks what yours does not have. A
 1. Turn on the ignition and wait until iDrive has fully started (2-3 minutes at most).
 2. Insert the stick. A progress screen appears. Use the USB port of the glovebox.
 3. Leave it in until the screen restarts by itself. If everything was up to date, it does not restart.
-4. **CFW:** open **Settings > CFW** to see your apps.
+4. **CFW:** open **Settings > CIC Plugins** to see your apps.
    **Android Auto:** take the stick out, connect the phone with a cable, open **Multimedia > Android Auto** and choose **Connect**.
    **CarPlay:** take the stick out, connect the iPhone with a data cable, open **Multimedia > Apple CarPlay** and choose **Connect**.
 
@@ -104,10 +104,10 @@ The apps do not offer the same on every car. They hide what a car does not have,
   Android Auto are lost too, so copy them to the PC first.
 - The stick gets one FAT32 partition with an MBR table. On a stick larger than 32 GB, only the first 32 GB are used.
 - Only removable drives are listed, never the disks of the PC. Before it erases, the app checks that it is still the same stick.
-- Turning an app off does not remove it **from the car**. Do that in **Settings > CFW**.
+- Turning an app off does not remove it **from the car**. Do that in **Settings > CIC Plugins**.
 - If something goes wrong halfway, the stick does nothing in the car, because the file that starts the installer is written last.
 - **xDrive 0.9.1 or 0.9.2 in the car?** The current version has a lower number, and the installer never goes back by itself. Install it from
-  **Settings > CFW** with the stick inserted.
+  **Settings > CIC Plugins** with the stick inserted.
 
 ## Uninstall
 
