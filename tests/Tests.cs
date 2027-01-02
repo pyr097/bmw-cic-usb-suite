@@ -147,7 +147,7 @@ namespace CicUsbSuite.Tests
         {
             string zips = Temp(), root = Temp();
             var cfw = Zip(zips, "cfw.zip", "copie_scr.sh", "README.txt", "CFW/cfwtool", "CFW/runtime.so");
-            var monitor = Zip(zips, "monitor.zip", "plugins/n57-monitor/plugin.ini", "plugins/n57-monitor/app.so", "receipt.json");
+            var monitor = Zip(zips, "monitor.zip", "plugins/n57-monitor/plugin.ini", "plugins/n57-monitor/app.so", "plugins/n57-diagnostics/app.so", "plugins/n57-service/app.so", "receipt.json");
             var remove = Zip(zips, "remove.zip", "copie_scr.sh", "README.txt", "CFW/cfwtool", "CFW/uninstall", "CFW/uninstall_apps"); // from CFW 0.12.4 Release 2 on the ZIP asks for it itself
 
             Put(root, "photo.jpg", "mine");
@@ -164,16 +164,16 @@ namespace CicUsbSuite.Tests
             var install = Stick.Plan(new[] { With(Product.Cfw, cfw), With(Product.Monitor, monitor) });
             Stick.Write(root, install, false, true, (i, done, all, compare) => { Check(done <= all, "progress"); if (!compare) seen.Add(i.Path); Check(!Has(root, "copie_scr.sh") || done == all, "start file too early"); }, CancellationToken.None);
             Check(File.ReadAllText(Path.Combine(root, "copie_scr.sh")) == "new copie_scr.sh", "installer");
-            Check(Has(root, "CFW/runtime.so") && Has(root, "plugins/n57-monitor/app.so") && Has(root, "README.txt"), "new files");
+            Check(Has(root, "CFW/runtime.so") && Has(root, "plugins/n57-monitor/app.so") && Has(root, "plugins/n57-diagnostics/app.so") && Has(root, "plugins/n57-service/app.so") && Has(root, "README.txt"), "new files");
             Check(!Has(root, "CFW/uninstall") && !Has(root, "CFW/uninstall_apps"), "an uninstall stick became an install stick");
             Check(!Directory.Exists(Path.Combine(root, "plugins/cic-xdrive")), "xDrive was not chosen");
             Check(File.ReadAllText(Path.Combine(root, "CFW/connector.txt")) == "150", "connector id");
-            Check(!Has(root, "receipt.json") && seen.Count == 5, "files: " + string.Join(",", seen));
+            Check(!Has(root, "receipt.json") && seen.Count == 7, "files: " + string.Join(",", seen));
 
             var plan = Stick.Plan(new[] { With(Product.Uninstaller, remove) });
             Stick.Write(root, plan, true, true, (a, b, c, d) => { }, CancellationToken.None);
             Check(Has(root, "CFW/uninstall") && Has(root, "CFW/uninstall_apps") && !Has(root, "CFW/runtime.so") && !Has(root, "CFW/connector.txt"), "uninstall with apps");
-            Check(!Directory.Exists(Path.Combine(root, "plugins/n57-monitor")), "apps left on the uninstall stick");
+            Check(!Directory.Exists(Path.Combine(root, "plugins/n57-monitor")) && !Directory.Exists(Path.Combine(root, "plugins/n57-service")), "apps left on the uninstall stick");
             File.WriteAllText(Path.Combine(root, "README.txt"), "My own notes");
             Stick.Write(root, plan, true, false, (a, b, c, d) => { }, CancellationToken.None);
             Check(Has(root, "CFW/uninstall") && !Has(root, "CFW/uninstall_apps"), "uninstall without apps");

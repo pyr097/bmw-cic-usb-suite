@@ -13,7 +13,7 @@ One file for Windows 10 and 11. Download it and open it.
 ## Highlights
 
 - **Always the latest versions**, straight from the releases on GitHub. Turn on **Keep the downloads** in About to make a stick without internet too.
-- **Choose what you want**: CFW alone, or with Live Monitor, xDrive or both, Android Auto, or CarPlay.
+- **Choose what you want**: CFW alone, or with Live Monitor (which brings Diagnostics and Service), xDrive or both, Android Auto, or CarPlay.
 - **Uninstall stick** for CFW, with or without deleting the apps, their settings, data and logs, and **two for Android Auto**: one saves
   the logs, the other deletes them. **One for CarPlay**, which saves the logs.
 - **Checked twice**: every download against the checksum of GitHub, and every file on the stick against the original.

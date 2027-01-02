@@ -31,7 +31,8 @@ namespace CicUsbSuite
         public static readonly Product Monitor = new Product
         {
             Name = "Live Monitor", Repo = "cic-live-monitor", File = Zip(@"^Monitor-.*-plugin\.zip$"),
-            Paths = new[] { "plugins/n57-monitor/" }, Needs = new[] { "plugins/n57-monitor/plugin.ini" }
+            // Diagnostics and Service come in the same ZIP from 0.9.7 Release 11 on.
+            Paths = new[] { "plugins/n57-monitor/", "plugins/n57-diagnostics/", "plugins/n57-service/" }, Needs = new[] { "plugins/n57-monitor/plugin.ini" }
         };
         public static readonly Product XDrive = new Product
         {
@@ -235,7 +236,7 @@ namespace CicUsbSuite
                     foreach (var file in Directory.EnumerateFiles(Full(root, name), "*", SearchOption.AllDirectories)) yield return file;
         }
 
-        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/cic-xdrive", "AAP", "AAPUNINST", "CPL", "CPLSET", "ICONS", "MFI" };
+        private static readonly string[] Folders = { "CFW", "plugins/n57-monitor", "plugins/n57-diagnostics", "plugins/n57-service", "plugins/cic-xdrive", "AAP", "AAPUNINST", "CPL", "CPLSET", "ICONS", "MFI" };
 
         private static void Clear(string root)
         {
