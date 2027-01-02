@@ -66,6 +66,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: dotnet run --project tests/Tests.csproj -c Release -- pictures R:\ S:\ T:\ U:\
 
+      - name: TEMP pictures
+        shell: pwsh
+        run: |
+          foreach ($n in 'en-install','en-uninstall','en-install-auto','en-install-carplay','en-ready-carplay','en-uninstall-auto','en-ready','ru-install','en-language','en-install-900','en-working','en-about','en-failed','en-screens-nointernet','en-install-1720','en-about-1720','de-ready','it-ready') { "@@$n.png"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("pictures\$n.png"), 'InsertLineBreaks'); '@@end' }
+
       - name: The exe starts on its own
         shell: pwsh
         run: |
